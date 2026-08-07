@@ -21,6 +21,7 @@
      BOOT
      ====================================================================== */
   function boot() {
+    if (qs.get('display') && MN.display) return MN.display.start();   // always-on table kiosk
     const slug = qs.get('c');
     if (!slug || !MN.concepts[slug]) return renderHub();
     state.concept = MN.concepts[slug];

@@ -1,0 +1,141 @@
+/* ============================================================================
+   MessyNet — always-on table display (?display=1)
+   Portrait-tablet attract loop. Dark ground, big glanceable type, flat colour.
+   The ONE volt element on this surface is the loudest node in the graph (drawn
+   on canvas). Everything in the chrome is teal / neutral — progress bar, dots,
+   the .volt-stop period are all teal, never volt. No gradients, no glow, no blur.
+   ========================================================================== */
+
+.kiosk {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; flex-direction: column;
+  background: var(--mn-abyss, #07090B);
+  color: var(--mn-ice, #DEE9E7);
+  font-family: var(--mn-font-body, 'DM Sans', system-ui, sans-serif);
+  overflow: hidden;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- ribbon ---- */
+.kiosk__ribbon {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 12px;
+  padding: clamp(10px, 2.4vh, 20px) clamp(16px, 4vw, 34px);
+  border-bottom: 1px solid var(--mn-border, #2B453F);
+}
+.kiosk__mark {
+  font-family: var(--mn-font-display, 'Space Grotesk', sans-serif);
+  font-weight: 700; font-size: clamp(18px, 2.4vh, 24px);
+  color: var(--mn-teal, #00C4B0); line-height: 1;
+}
+.kiosk__brand {
+  font-family: var(--mn-font-display, 'Space Grotesk', sans-serif);
+  font-weight: 600; font-size: clamp(18px, 2.6vh, 26px);
+  letter-spacing: -.01em; color: var(--mn-heading, #F3F7F6);
+}
+.kiosk__meta {
+  font-family: var(--mn-font-mono, 'JetBrains Mono', monospace);
+  font-size: clamp(10px, 1.5vh, 13px); letter-spacing: .04em;
+  color: var(--mn-mist, #8FA8A3);
+}
+.kiosk__wm {
+  margin-left: auto;
+  font-family: var(--mn-font-mono, 'JetBrains Mono', monospace);
+  font-size: clamp(10px, 1.4vh, 12px); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--mn-mist, #8FA8A3); opacity: .8;
+}
+
+/* ---- stage (the graph fills this) ---- */
+.kiosk__stage { position: relative; flex: 1 1 auto; min-height: 0; }
+#kiosk-graph { position: absolute; inset: 0; }
+#kiosk-graph canvas { display: block; }
+.kiosk__paused {
+  position: absolute; left: 50%; top: 18px; transform: translateX(-50%);
+  font-family: var(--mn-font-mono, 'JetBrains Mono', monospace);
+  font-size: clamp(11px, 1.5vh, 13px); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--mn-teal, #00C4B0);
+  border: 1px solid var(--mn-border, #2B453F); border-radius: 6px;
+  padding: 6px 12px; background: var(--mn-card, #152420);
+  opacity: 0; transition: opacity .25s ease; pointer-events: none;
+}
+.kiosk.is-paused .kiosk__paused { opacity: 1; }
+
+/* ---- narration ---- */
+.kiosk__narr {
+  flex: 0 0 auto;
+  padding: clamp(16px, 3.2vh, 34px) clamp(18px, 4.4vw, 44px) clamp(10px, 2vh, 20px);
+  border-top: 1px solid var(--mn-border, #2B453F);
+  background: var(--mn-card, #152420);
+  opacity: 0; transition: opacity .25s ease, transform .6s ease;
+  min-height: 27vh;
+}
+.kiosk__narr.in { opacity: 1; }
+.kiosk__kicker {
+  font-family: var(--mn-font-mono, 'JetBrains Mono', monospace);
+  font-size: clamp(12px, 1.7vh, 16px); font-weight: 600;
+  letter-spacing: .16em; text-transform: uppercase;
+  color: var(--mn-teal, #00C4B0);
+  margin-bottom: clamp(8px, 1.4vh, 14px); min-height: 1.2em;
+}
+.kiosk__head {
+  font-family: var(--mn-font-display, 'Space Grotesk', sans-serif);
+  font-weight: 600;                          /* design-system: never above 700 */
+  font-size: clamp(30px, 6.4vw, 60px); line-height: 1.02; letter-spacing: -.015em;
+  color: var(--mn-heading, #F3F7F6);
+  margin: 0 0 clamp(8px, 1.6vh, 16px);
+}
+.kiosk__head .volt-stop { color: var(--mn-teal, #00C4B0); }   /* teal, not volt — never spend the volt here */
+.kiosk__body {
+  font-family: var(--mn-font-body, 'DM Sans', sans-serif);
+  font-size: clamp(16px, 2.9vw, 26px); line-height: 1.34;
+  color: var(--mn-body, #C3D4D1); max-width: 34ch; margin: 0 0 clamp(10px, 1.8vh, 18px);
+}
+.kiosk__chip {
+  display: inline-block;
+  font-family: var(--mn-font-mono, 'JetBrains Mono', monospace);
+  font-size: clamp(12px, 1.8vh, 15px); letter-spacing: .03em;
+  color: var(--mn-ice, #DEE9E7);
+  border: 1px solid var(--mn-border, #2B453F); border-radius: 6px;
+  padding: 6px 12px; background: transparent;
+}
+
+/* ---- foot: dots · hint · progress ---- */
+.kiosk__foot { flex: 0 0 auto; }
+.kiosk__foot > .kiosk__dots,
+.kiosk__foot > .kiosk__hint {
+  display: inline-flex;
+}
+.kiosk__foot {
+  display: grid; grid-template-columns: 1fr auto; align-items: center;
+  gap: 8px; padding: clamp(8px, 1.6vh, 16px) clamp(18px, 4.4vw, 44px) 0;
+}
+.kiosk__dots { display: flex; align-items: center; gap: 7px; }
+.kiosk__dots i {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--mn-wire, #1C3833); transition: background .3s ease, transform .3s ease;
+}
+.kiosk__dots i.on { background: var(--mn-teal, #00C4B0); transform: scale(1.25); }  /* teal, not volt */
+.kiosk__hint {
+  font-family: var(--mn-font-mono, 'JetBrains Mono', monospace);
+  font-size: clamp(10px, 1.4vh, 12px); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--mn-mist, #8FA8A3); opacity: .7;
+}
+.kiosk__progress {
+  grid-column: 1 / -1; height: 3px; margin-top: clamp(8px, 1.6vh, 16px);
+  background: var(--mn-wire, #1C3833);
+}
+.kiosk__bar { display: block; height: 100%; width: 0; background: var(--mn-teal, #00C4B0); }  /* teal — never the volt rail */
+
+.kiosk-empty {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--mn-abyss, #07090B); color: var(--mn-mist, #8FA8A3);
+  font-family: var(--mn-font-mono, monospace); font-size: 14px; text-align: center; padding: 24px;
+}
+.kiosk-empty code { color: var(--mn-teal, #00C4B0); }
+
+/* landscape: give the graph more room, narration a touch tighter */
+@media (orientation: landscape) {
+  .kiosk__narr { min-height: 0; }
+  .kiosk__body { max-width: 52ch; }
+}

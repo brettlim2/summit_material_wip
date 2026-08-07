@@ -246,43 +246,60 @@
     return 'English';
   }
 
+  // graph3d(host, proj, opts) — hand-rolled 3D scatter on canvas.
+  //   opts.kiosk   true → touch drags rotate (touch-action:none), spin starts off
+  //   opts.fill    true → canvas fills host height (kiosk) instead of the story cap
+  //   opts.onInteract(kind)  fired on user drag/tap so the kiosk can pause its loop
+  // Reused across brands via setData(); driven by moveTo()/focusInfo() for the
+  // always-on choreography. Returns the same {play,setMode,modeCounts} as before
+  // (backward-compatible with the Tangle story beat) plus the camera API.
   function graph3d(host, proj, opts) {
     opts = opts || {};
+    const kiosk = !!opts.kiosk;
     host.innerHTML = '';
     const canvas = document.createElement('canvas'); host.appendChild(canvas);
     const tip = document.createElement('div'); tip.className = 'viz-node-tip'; host.appendChild(tip);
     const ctx = canvas.getContext('2d');
-
-    const clusterCol = {};
-    (proj.clusters || []).forEach(c => { clusterCol[c.id] = CLUSTER_PAL[((c.ci != null ? c.ci : c.id) % CLUSTER_PAL.length + CLUSTER_PAL.length) % CLUSTER_PAL.length]; });
     const platforms = opts.platforms || {};
     const colorBy = opts.colorBy || 'cluster';
+    const onInteract = typeof opts.onInteract === 'function' ? opts.onInteract : null;
     const baseCol = (p) => colorBy === 'platform' ? ((platforms[p.p] || {}).color || COL.teal) : (clusterCol[p.c] || COL.teal);
 
-    // normalize coords to a centered cube
-    const pts = (proj.points || []).map(p => Object.assign({}, p));
-    if (!pts.length) return { play() {} };
-    const AX = ['x', 'y', 'z'], mn = {}, mx = {};
-    AX.forEach(a => { mn[a] = Math.min.apply(null, pts.map(p => p[a])); mx[a] = Math.max.apply(null, pts.map(p => p[a])); });
-    const span = Math.max.apply(null, AX.map(a => mx[a] - mn[a])) || 1;
-    pts.forEach(p => { p.X = (p.x - (mn.x + mx.x) / 2) / span; p.Y = (p.y - (mn.y + mx.y) / 2) / span; p.Z = (p.z - (mn.z + mx.z) / 2) / span; });
-    let loud = 0; pts.forEach((p, i) => { if ((p.e || 0) > (pts[loud].e || 0)) loud = i; });
+    // ---- data state, rebuilt in place by setData() (no DOM churn, no leak) ----
+    let pts = [], EDGES = [], clusterCol = {}, loud = 0, topC = 0, topN = 0;
+    let jumpPts = new Set(), turnsSet = new Set();
+    function build(projection) {
+      proj = projection || proj;
+      clusterCol = {};
+      (proj.clusters || []).forEach(c => { clusterCol[c.id] = CLUSTER_PAL[((c.ci != null ? c.ci : c.id) % CLUSTER_PAL.length + CLUSTER_PAL.length) % CLUSTER_PAL.length]; });
+      pts = (proj.points || []).map(p => Object.assign({}, p));
+      EDGES = proj.edges || [];
+      if (!pts.length) return;
+      // robust normalization: median center + 2–98 pct span, so one outlier can't
+      // shrink the core and a camera keyframe tuned on one brand transfers to the next.
+      const AX = ['x', 'y', 'z'], med = {}, lo = {}, hi = {};
+      AX.forEach(a => { const vs = pts.map(p => p[a]).sort((u, v) => u - v); lo[a] = vs[Math.floor(vs.length * 0.02)]; hi[a] = vs[Math.min(vs.length - 1, Math.ceil(vs.length * 0.98))]; med[a] = vs[Math.floor(vs.length / 2)]; });
+      const span = Math.max.apply(null, AX.map(a => hi[a] - lo[a])) || 1;
+      pts.forEach(p => { p.X = (p.x - med.x) / span; p.Y = (p.y - med.y) / span; p.Z = (p.z - med.z) / span; p._on = 1; p._lang = langOf3(p.t || ''); });
+      loud = 0; pts.forEach((p, i) => { if ((p.e || 0) > (pts[loud].e || 0)) loud = i; });
+      const cc = {}; pts.forEach(p => { cc[p.c] = (cc[p.c] || 0) + 1; });
+      topC = pts[0].c; topN = 0; Object.keys(cc).forEach(k => { if (cc[k] > topN) { topN = cc[k]; topC = +k; } });
+      jumpPts = new Set();
+      EDGES.forEach(e => { const a = pts[e[0]], b = pts[e[1]]; if (a && b && a.p !== b.p) { jumpPts.add(e[0]); jumpPts.add(e[1]); } });
+      const byE = pts.map((p, i) => i).sort((a, b) => (pts[b].e || 0) - (pts[a].e || 0));
+      turnsSet = new Set(byE.slice(0, Math.max(3, Math.round(pts.length * 0.18))));
+    }
+    build(proj);
 
-    // ---- behaviour highlight precompute (for the Tangle "read it" modes) ----
-    pts.forEach(p => { p._lang = langOf3(p.t || ''); });
-    const cc = {}; pts.forEach(p => { cc[p.c] = (cc[p.c] || 0) + 1; });
-    let topC = pts[0].c, topN = 0; Object.keys(cc).forEach(k => { if (cc[k] > topN) { topN = cc[k]; topC = +k; } });
-    const jumpPts = new Set();
-    (proj.edges || []).forEach(e => { const a = pts[e[0]], b = pts[e[1]]; if (a && b && a.p !== b.p) { jumpPts.add(e[0]); jumpPts.add(e[1]); } });
-    const byE = pts.map((p, i) => i).sort((a, b) => (pts[b].e || 0) - (pts[a].e || 0));
-    const turnsSet = new Set(byE.slice(0, Math.max(3, Math.round(pts.length * 0.18))));
+    // ---- highlight modes ----
     let mode = null;
     function active(i) {
+      if (i === loud) return true;              // keep the single volt anchor always lit
       if (!mode) return true; const p = pts[i];
       if (mode === 'loops') return p.c === topC;
       if (mode === 'jumps') return jumpPts.has(i);
       if (mode === 'switches') return p._lang !== 'English';
-      if (mode === 'turns') return turnsSet.has(i) || i === loud;
+      if (mode === 'turns') return turnsSet.has(i);
       return true;
     }
     function edgeActive(e) {
@@ -290,57 +307,108 @@
       return active(e[0]) && active(e[1]);
     }
 
-    let W, H, dpr, R, cx, cy;
+    // ---- camera: translate-before-rotate, explicit time-based tweens ----
+    const HOME = { yaw: 0.6, pitch: -0.35, dist: 2.4, fx: 0, fy: 0, fz: 0 };
+    const cam = Object.assign({}, HOME);
+    let tween = null, spin = !kiosk, spinRate = 0.19; // rad/s
+    const easeInOut = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    function getCam() { return Object.assign({}, cam); }
+    function moveTo(target, ms, ease, onDone) {
+      tween = { from: Object.assign({}, cam), to: Object.assign({}, cam, target), t0: performance.now(), ms: Math.max(1, ms || 900), ease: ease || easeInOut, onDone: onDone || null };
+    }
+    function tickTween(now) {
+      if (!tween) return;
+      const p = Math.min(1, (now - tween.t0) / tween.ms), e = tween.ease(p);
+      for (const k in tween.to) cam[k] = tween.from[k] + (tween.to[k] - tween.from[k]) * e;
+      if (p >= 1) { const d = tween.onDone; tween = null; if (d) d(); }
+    }
+    // robust centroid + spread + fraction of a mode's active set (for the sequencer)
+    function focusInfo(m) {
+      const prev = mode; mode = m || null;
+      const idx = []; for (let i = 0; i < pts.length; i++) if (active(i)) idx.push(i);
+      mode = prev;
+      if (!idx.length) return { fx: 0, fy: 0, fz: 0, r: 1, frac: 0 };
+      const md = (arr) => { const s = arr.slice().sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+      const fx = md(idx.map(i => pts[i].X)), fy = md(idx.map(i => pts[i].Y)), fz = md(idx.map(i => pts[i].Z));
+      let r = 0; idx.forEach(i => { const p = pts[i]; r = Math.max(r, Math.hypot(p.X - fx, p.Y - fy, p.Z - fz)); });
+      return { fx, fy, fz, r, frac: idx.length / pts.length };
+    }
+
+    let W, H, dpr, R, cx, cy, rScale;
     function resize() {
-      W = host.clientWidth; H = Math.round(Math.min(460, Math.max(340, W * 1.0)));
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.height = H + 'px';
-      R = Math.min(W, H) * 0.52; cx = W / 2; cy = H / 2;
+      W = host.clientWidth || 320;
+      H = opts.fill ? (host.clientHeight || Math.round(W * 1.2)) : Math.round(Math.min(460, Math.max(340, W)));
+      dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+      R = Math.min(W, H) * 0.52; cx = W / 2; cy = H / 2; rScale = Math.max(0.85, R / 240);
     }
     resize();
 
-    let yaw = 0.6, pitch = -0.35, spin = true, dragging = false, moved = false, lastX = 0, lastY = 0, raf = 0, visible = true;
-    const DIST = 2.4;
-    function project(p) {
-      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
-      const x1 = p.X * cyw - p.Z * syw, z1 = p.X * syw + p.Z * cyw;
-      const cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const y1 = p.Y * cp - z1 * sp, z2 = p.Y * sp + z1 * cp;
-      const sc = DIST / (DIST + z2);
-      return { sx: cx + x1 * sc * R, sy: cy + y1 * sc * R, sc: sc, depth: z2 };
+    const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+    function project(p, o) {
+      const X = p.X - cam.fx, Y = p.Y - cam.fy, Z = p.Z - cam.fz;
+      const cyw = Math.cos(cam.yaw), syw = Math.sin(cam.yaw);
+      const x1 = X * cyw - Z * syw, z1 = X * syw + Z * cyw;
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const y1 = Y * cp - z1 * sp, z2 = Y * sp + z1 * cp;
+      const sc = cam.dist / Math.max(0.35, cam.dist + z2);   // clamp denom: no sign-flip / blow-up
+      o.sx = cx + x1 * sc * R; o.sy = cy + y1 * sc * R; o.sc = sc; o.depth = z2; return o;
     }
-    function draw() {
+
+    const P2 = []; const order = []; let frameN = 0;
+    function draw(dt) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-      const P2 = pts.map(project);
-      ctx.lineWidth = 1;
-      (proj.edges || []).forEach(e => {
-        const a = P2[e[0]], b = P2[e[1]]; if (!a || !b) return;
-        const d = (a.depth + b.depth) / 2, near = 1 - (d + 1) / 2;
-        const on = edgeActive(e);
-        ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy);
-        if (mode === 'jumps' && on) { ctx.strokeStyle = COL.teal; ctx.globalAlpha = 0.35 + 0.45 * near; ctx.lineWidth = 1.4; }
-        else { ctx.strokeStyle = COL.wire; ctx.globalAlpha = on ? (0.10 + 0.26 * near) : 0.03; ctx.lineWidth = 1; }
-        ctx.stroke();
-      });
+      if (!pts.length) return;
+      for (let i = 0; i < pts.length; i++) { const o = P2[i] || (P2[i] = {}); project(pts[i], o); }
+      const k = clamp01(dt / 0.4);                       // highlight cross-fade
+      for (let i = 0; i < pts.length; i++) { const t = active(i) ? 1 : 0; pts[i]._on += (t - pts[i]._on) * k; }
+      // edges — batched into two strokes (faint + bright), teal when jumping
+      const faint = new Path2D(), bright = new Path2D();
+      for (let n = 0; n < EDGES.length; n++) {
+        const e = EDGES[n], a = P2[e[0]], b = P2[e[1]]; if (!a || !b) continue;
+        const path = edgeActive(e) ? bright : faint;
+        path.moveTo(a.sx, a.sy); path.lineTo(b.sx, b.sy);
+      }
+      ctx.lineWidth = 1; ctx.strokeStyle = COL.wire; ctx.globalAlpha = 0.05; ctx.stroke(faint);
+      ctx.lineWidth = 1.2 * rScale; ctx.strokeStyle = (mode === 'jumps') ? COL.teal : COL.wire; ctx.globalAlpha = (mode === 'jumps') ? 0.5 : 0.28; ctx.stroke(bright);
       ctx.globalAlpha = 1; ctx.lineWidth = 1;
-      const order = pts.map((p, i) => i).sort((a, b) => P2[b].depth - P2[a].depth);
-      order.forEach(i => {
-        const p = pts[i], q = P2[i];
-        const near = 1 - (q.depth + 1) / 2, on = active(i);
-        const rad = Math.max(on ? 2 : 1.4, (3.2 + 7 * (p.e || 0)) * q.sc) * (on ? 1 : 0.7);
-        ctx.globalAlpha = on ? (0.4 + 0.6 * near) : 0.12;
+      // nodes — depth sorted (re-sort throttled; order barely changes under a slow camera)
+      if (order.length !== pts.length) { order.length = pts.length; for (let i = 0; i < pts.length; i++) order[i] = i; }
+      if (frameN++ % 4 === 0) order.sort((a, b) => P2[b].depth - P2[a].depth);
+      for (let oi = 0; oi < order.length; oi++) {
+        const i = order[oi], p = pts[i], q = P2[i];
+        const near = clamp01(1 - (q.depth + 1) / 2), onF = p._on;
+        const rBase = Math.min(26, Math.max(1.4, (2.6 + 6.4 * (p.e || 0)) * q.sc * rScale));
+        const rad = i === loud ? rBase * 1.7 : rBase * (0.7 + 0.3 * onF);
+        ctx.globalAlpha = clamp01(0.12 + (0.4 + 0.6 * near - 0.12) * onF);
         ctx.beginPath(); ctx.arc(q.sx, q.sy, rad, 0, 7);
-        ctx.fillStyle = !on ? COL.mist : ((i === loud) ? COL.volt : baseCol(p));
+        ctx.fillStyle = i === loud ? COL.volt : (onF > 0.5 ? baseCol(p) : COL.mist);
         ctx.fill();
+        if (i === loud) {                                // hard-edged volt ring — reads at 2m, still flat, still one volt
+          ctx.globalAlpha = 1; ctx.lineWidth = Math.max(1.5, 1.5 * rScale); ctx.strokeStyle = COL.volt;
+          ctx.beginPath(); ctx.arc(q.sx, q.sy, rad + 3 * rScale, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
+        }
         p._sx = q.sx; p._sy = q.sy; p._r = rad;
-      });
+      }
       ctx.globalAlpha = 1;
     }
-    function loop() { if (spin && !dragging) yaw += 0.0032; draw(); if (visible) raf = requestAnimationFrame(loop); else raf = 0; }
 
-    // interaction — drag to rotate, tap to inspect
-    function onDown(x, y) { dragging = true; moved = false; lastX = x; lastY = y; }
-    function onMove(x, y) { if (!dragging) return; const dx = x - lastX, dy = y - lastY; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true; yaw += dx * 0.01; pitch += dy * 0.01; pitch = Math.max(-1.3, Math.min(1.3, pitch)); lastX = x; lastY = y; spin = false; }
+    // ---- loop: 30fps cap + dt-based spin/tween, pauses off-screen ----
+    let raf = 0, visible = true, lastFrame = 0, lastDraw = 0, dragging = false, moved = false, lastX = 0, lastY = 0;
+    const FRAME = 1000 / 30;
+    function loop(now) {
+      raf = visible ? requestAnimationFrame(loop) : 0;
+      now = now || performance.now();
+      if (now - lastDraw < FRAME) return;
+      const dt = Math.min(0.05, (now - (lastFrame || now)) / 1000); lastFrame = now; lastDraw = now;
+      tickTween(now);
+      if (spin && !dragging && !tween) cam.yaw += spinRate * dt;
+      draw(dt);
+    }
+
+    // ---- interaction ----
+    function onDown(x, y) { dragging = true; moved = false; lastX = x; lastY = y; if (onInteract) onInteract('down'); }
+    function onMove(x, y) { if (!dragging) return; const dx = x - lastX, dy = y - lastY; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true; cam.yaw += dx * 0.01; cam.pitch += dy * 0.01; cam.pitch = Math.max(-1.3, Math.min(1.3, cam.pitch)); lastX = x; lastY = y; spin = false; tween = null; }
     function onUp(x, y) { dragging = false; if (!moved) pick(x, y); }
     function pick(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
@@ -356,21 +424,45 @@
         tip.classList.add('show');
       } else tip.classList.remove('show');
     }
-    canvas.style.touchAction = 'pan-y';
-    canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
-    window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
-    window.addEventListener('mouseup', e => onUp(e.clientX, e.clientY));
-    canvas.addEventListener('touchstart', e => { const t = e.touches[0]; if (t) onDown(t.clientX, t.clientY); }, { passive: true });
-    canvas.addEventListener('touchmove', e => { const t = e.touches[0]; if (t) { onMove(t.clientX, t.clientY); } }, { passive: true });
-    canvas.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (t) onUp(t.clientX, t.clientY); });
+    const passive = kiosk ? { passive: false } : { passive: true };
+    canvas.style.touchAction = kiosk ? 'none' : 'pan-y';
+    const onMD = e => onDown(e.clientX, e.clientY);
+    const onWMove = e => onMove(e.clientX, e.clientY);
+    const onWUp = e => onUp(e.clientX, e.clientY);
+    const onTS = e => { const t = e.touches[0]; if (t) { if (kiosk) e.preventDefault(); onDown(t.clientX, t.clientY); } };
+    const onTM = e => { const t = e.touches[0]; if (t) { if (kiosk) e.preventDefault(); onMove(t.clientX, t.clientY); } };
+    const onTE = e => { const t = e.changedTouches[0]; if (t) onUp(t.clientX, t.clientY); };
+    canvas.addEventListener('mousedown', onMD);
+    window.addEventListener('mousemove', onWMove);
+    window.addEventListener('mouseup', onWUp);
+    canvas.addEventListener('touchstart', onTS, passive);
+    canvas.addEventListener('touchmove', onTM, passive);
+    canvas.addEventListener('touchend', onTE);
 
-    try { new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible && !raf) raf = requestAnimationFrame(loop); }, { threshold: 0 }).observe(canvas); } catch (e) { }
-    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resize(); draw(); }, 160); });
+    let io = null;
+    try { io = new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible && !raf) raf = requestAnimationFrame(loop); }, { threshold: 0 }); io.observe(canvas); } catch (e) { }
+    let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(resize, 160); };
+    window.addEventListener('resize', onResize);
     raf = requestAnimationFrame(loop);
+
+    function destroy() {
+      visible = false; if (raf) cancelAnimationFrame(raf); raf = 0;
+      window.removeEventListener('mousemove', onWMove); window.removeEventListener('mouseup', onWUp); window.removeEventListener('resize', onResize);
+      if (io) { try { io.disconnect(); } catch (e) { } }
+      host.innerHTML = '';
+    }
+
     return {
-      play() { spin = true; },
+      play() { spin = true; if (!raf && visible) raf = requestAnimationFrame(loop); },
+      pause() { spin = false; },
+      setSpin(v) { spin = !!v; if (v && !raf && visible) raf = requestAnimationFrame(loop); },
       setMode(m) { mode = m || null; if (tip) tip.classList.remove('show'); if (!raf && visible) raf = requestAnimationFrame(loop); },
       modeCounts() { return { loops: topN, jumps: jumpPts.size, switches: pts.filter(p => p._lang !== 'English').length, turns: turnsSet.size }; },
+      setData(projection) { build(projection); frameN = 0; resize(); },
+      moveTo, getCam, focusInfo, home() { return Object.assign({}, HOME); },
+      setCam(c) { tween = null; Object.assign(cam, c); if (!raf && visible) raf = requestAnimationFrame(loop); },
+      pointCount() { return pts.length; },
+      resize, destroy,
     };
   }
 
