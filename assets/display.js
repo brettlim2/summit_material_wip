@@ -44,7 +44,13 @@
           <span class="kiosk__meta" id="k-meta"></span>
           <span class="kiosk__wm">MessyNet · Summit 2026</span>
         </div>
-        <div class="kiosk__stage"><div id="kiosk-graph"></div><div class="kiosk__paused" id="k-paused">paused — drag to explore</div></div>
+        <div class="kiosk__stage">
+          <div id="kiosk-graph"></div>
+          <svg class="kiosk__leaders" id="k-leaders" preserveAspectRatio="none"></svg>
+          <div class="kiosk__cards" id="k-cards"></div>
+          <div class="kiosk__legend" id="k-legend"></div>
+          <div class="kiosk__paused" id="k-paused">paused — drag to explore</div>
+        </div>
         <div class="kiosk__narr" id="k-narr">
           <div class="kiosk__kicker" id="k-kicker"></div>
           <h2 class="kiosk__head" id="k-head"></h2>
@@ -62,13 +68,15 @@
     const ref = (id) => document.getElementById(id);
     const elBrand = ref('k-brand'), elMeta = ref('k-meta'), elKicker = ref('k-kicker'),
       elHead = ref('k-head'), elBody = ref('k-body'), elChip = ref('k-chip'),
-      elDots = ref('k-dots'), elBar = ref('k-bar'), elNarr = ref('k-narr'), elPaused = ref('k-paused');
+      elDots = ref('k-dots'), elBar = ref('k-bar'), elNarr = ref('k-narr'), elPaused = ref('k-paused'),
+      elCards = ref('k-cards'), elLeaders = ref('k-leaders'), elLegend = ref('k-legend');
 
     /* ---------- graph (built once, reused) ---------- */
     let paused = false;
     const graph = MN.viz.graph3d(ref('kiosk-graph'), DATA.brands[order[0]].projection, {
       kiosk: true, fill: true, colorBy: 'platform', platforms: allPlatforms,
       onInteract: () => onInteract(),
+      onFrame: () => updateLeaders(),          // keep callout leader-lines pinned to their nodes
     });
     const HOME = graph.home();
 
@@ -78,6 +86,8 @@
     function startBrand() {
       brand = DATA.brands[order[brandIdx]];
       graph.setData(brand.projection);
+      buildLegend(brand);
+      clearCards();
       updateRibbon(brand);
       driftNarration(brandIdx);
       seq = buildSeq(brand);
@@ -136,7 +146,7 @@
       }
       // stagger the copy behind the motion (motion is the hook)
       const copy = copyFor(b, id);
-      copyTimer = setTimeout(() => updateNarration(copy), T.COPY_DELAY);
+      copyTimer = setTimeout(() => { updateNarration(copy); showCards(repFor(b, id)); }, T.COPY_DELAY);
     }
 
     /* ---------- narration copy (real numbers; concept vocabulary) ---------- */
@@ -204,6 +214,84 @@
       return { a: lbl(parts[0]), b: lbl(parts[1]), n: bn };
     }
 
+    /* ---------- platform legend: teach the colour→platform mapping ---------- */
+    function glyphSVG(key) { return '<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">' + (PLATFORM_GLYPH[key] || PLATFORM_GLYPH._) + '</svg>'; }
+    function buildLegend(b) {
+      const keys = Object.keys(b.platforms);
+      elLegend.innerHTML = '<span class="kiosk__legend-lead">each dot = a real post · colour = platform</span>' +
+        keys.map(k => { const p = b.platforms[k]; return '<span class="pchip"><span class="pchip__g" style="color:' + p.color + '">' + glyphSVG(k) + '</span><span class="pchip__l">' + esc(p.label) + '</span></span>'; }).join('');
+    }
+
+    /* ---------- real post callout cards ---------- */
+    const sentClass = (sn) => sn > 0.2 ? 'pos' : sn < -0.05 ? 'neg' : 'neu';
+    function cardHTML(i) {
+      const p = graph.points()[i]; if (!p) return '';
+      const plat = brand.platforms[p.p] || { label: p.p, color: '#00C4B0' };
+      return '<div class="post-card">' +
+        '<div class="post-card__head"><span class="post-card__glyph" style="color:' + plat.color + '">' + glyphSVG(p.p) + '</span>' +
+        '<span class="post-card__plat">' + esc(plat.label) + '</span>' +
+        '<span class="post-card__sent post-card__sent--' + sentClass(p.sn || 0) + '"></span></div>' +
+        (p.a ? '<div class="post-card__author">' + esc(p.a) + '</div>' : '') +
+        '<div class="post-card__text">' + esc(p.t || '') + '</div>' +
+        '<div class="post-card__meta">' + (p.en || 0).toLocaleString() + ' engagements' + (p.dt ? ' · ' + esc(p.dt) : '') + '</div>' +
+        '</div>';
+    }
+    let activeCards = [];
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    function clearCards() { activeCards = []; elCards.innerHTML = ''; elLeaders.innerHTML = ''; elCards.classList.remove('in'); }
+    function showCards(idxs) {
+      clearCards();
+      idxs = (idxs || []).filter(i => i != null && i >= 0).slice(0, 2);
+      if (!idxs.length) return;
+      const twin = idxs.length >= 2;
+      idxs.forEach((i, k) => {
+        const wrap = el('<div class="kiosk__card-slot ' + (twin ? (k === 0 ? 'slot-left' : 'slot-right') : 'slot-right') + '">' + cardHTML(i) + '</div>');
+        elCards.appendChild(wrap);
+        const line = document.createElementNS(SVGNS, 'line'); line.setAttribute('class', 'leader-line');
+        const dot = document.createElementNS(SVGNS, 'circle'); dot.setAttribute('class', 'leader-dot'); dot.setAttribute('r', '5');
+        elLeaders.appendChild(line); elLeaders.appendChild(dot);
+        activeCards.push({ idx: i, cardEl: wrap, line: line, dot: dot, ax: null, ay: null });
+      });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        elCards.classList.add('in');
+        activeCards.forEach(c => { c.ax = c.cardEl.offsetLeft + c.cardEl.offsetWidth / 2; c.ay = c.cardEl.offsetTop + c.cardEl.offsetHeight; });
+        updateLeaders();
+      }));
+    }
+    function updateLeaders() {
+      for (let n = 0; n < activeCards.length; n++) {
+        const c = activeCards[n], ns = graph.nodeScreen(c.idx);
+        if (!ns || c.ax == null) { c.line.style.opacity = '0'; c.dot.style.opacity = '0'; continue; }
+        c.line.setAttribute('x1', ns.sx); c.line.setAttribute('y1', ns.sy); c.line.setAttribute('x2', c.ax); c.line.setAttribute('y2', c.ay);
+        c.dot.setAttribute('cx', ns.sx); c.dot.setAttribute('cy', ns.sy);
+        c.line.style.opacity = '1'; c.dot.style.opacity = '1';
+      }
+    }
+    // pick the representative post(s) to feature for a movement
+    function repFor(b, id) {
+      const pts = graph.points(), loud = graph.loudIndex();
+      const idx = pts.map((_, i) => i), eng = (i) => pts[i].en || 0;
+      const topByEng = (arr) => arr.slice().sort((a, c) => eng(c) - eng(a))[0];
+      if (id === 'loop') {
+        const cc = {}; pts.forEach(p => cc[p.c] = (cc[p.c] || 0) + 1);
+        let topC = pts[0].c, tn = 0; Object.keys(cc).forEach(k => { if (cc[k] > tn) { tn = cc[k]; topC = +k; } });
+        const inC = idx.filter(i => pts[i].c === topC);
+        return [topByEng(inC.length ? inC : idx)];
+      }
+      if (id === 'flip') {
+        let best = null, bs = -1;
+        (b.projection.edges || []).forEach(e => { const a = pts[e[0]], z = pts[e[1]]; if (a && z && a.p !== z.p) { const s = eng(e[0]) + eng(e[1]); if (s > bs) { bs = s; best = e; } } });
+        return best ? [best[0], best[1]] : [loud];
+      }
+      if (id === 'twist') {
+        const langOf = (MN.transform && MN.transform.langOf) || (() => 'English');
+        const non = idx.filter(i => langOf(pts[i].t || '') !== 'English');
+        const eng2 = idx.filter(i => langOf(pts[i].t || '') === 'English');
+        return [non.length ? topByEng(non) : loud, eng2.length ? topByEng(eng2) : loud];
+      }
+      return [loud]; // intro / turn / closer → the loudest post (the volt node)
+    }
+
     /* ---------- interaction: pause on touch, resume on idle ---------- */
     function onInteract() {
       paused = true;
@@ -240,6 +328,18 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   function listOf(a) { a = a || []; if (a.length <= 1) return a[0] || ''; if (a.length === 2) return a[0] + ' and ' + a[1]; return a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   function clamp(lo, hi, v) { return v < lo ? lo : v > hi ? hi : v; }
+
+  // Monochrome platform glyphs (currentColor). Recognizable silhouettes; tinted
+  // with the platform's teal-family node colour — no external brand colours.
+  const PLATFORM_GLYPH = {
+    facebook: '<path fill="currentColor" d="M13.5 21v-8h2.6l.4-3.1h-3V7.9c0-.9.25-1.5 1.55-1.5H16.6V3.7C16.3 3.66 15.3 3.6 14.2 3.6c-2.35 0-3.95 1.43-3.95 4.07V9.9H7.6V13h2.65v8z"/>',
+    instagram: '<g fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17" cy="7" r="1.4" fill="currentColor"/>',
+    linkedin: '<path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 11-.02 5.001A2.5 2.5 0 014.98 3.5zM3 8.98h4V21H3zM9.5 8.98h3.83v1.64h.05c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.14V21h-4v-5.5c0-1.31-.02-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9V21h-4z"/>',
+    youtube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M10.2 9.2v5.6l4.9-2.8z"/>',
+    tiktok: '<path fill="currentColor" d="M14.2 3c.3 2.05 1.5 3.6 3.55 3.9v2.45c-1.3 0-2.5-.35-3.55-1v5.55a5.05 5.05 0 11-5.05-5.05c.28 0 .55.02.82.06v2.55a2.5 2.5 0 101.68 2.36V3z"/>',
+    reddit: '<circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="12.5" r="1.2" fill="currentColor"/><circle cx="15" cy="12.5" r="1.2" fill="currentColor"/>',
+    _: '<circle cx="12" cy="12" r="6" fill="currentColor"/>',
+  };
 
   MN.display = { start };
 })();

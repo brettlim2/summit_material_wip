@@ -77,6 +77,17 @@ function buildBrand(r, A) {
   const cm = r.codeMap || {};
   proj.points.forEach(p => { if (cm[p.p]) p.p = cm[p.p]; });
 
+  // enrich each node with the real per-post fields the callout cards render
+  // (projection point i ↔ scatter3d point i ↔ post_lookup[pid]).
+  const s3pts = (A.scatter3d && A.scatter3d.points) || [];
+  const pl = A.post_lookup || {};
+  proj.points.forEach((p, i) => {
+    const raw = pl[(s3pts[i] || {}).pid] || {};
+    p.en = parseInt(raw.engagement, 10) || 0;                       // real engagement count
+    p.dt = raw.date || '';                                          // post date
+    p.sn = raw.sentiment != null ? +(+raw.sentiment).toFixed(2) : 0; // sentiment −1..1
+  });
+
   // only the platforms actually present, in mix order
   const present = Object.keys(model.platformMix || {}).map(k => cm[k] || k);
   proj.points.forEach(p => { if (!present.includes(p.p)) present.push(p.p); });

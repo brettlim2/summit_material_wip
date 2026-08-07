@@ -263,6 +263,7 @@
     const platforms = opts.platforms || {};
     const colorBy = opts.colorBy || 'cluster';
     const onInteract = typeof opts.onInteract === 'function' ? opts.onInteract : null;
+    const onFrame = typeof opts.onFrame === 'function' ? opts.onFrame : null;   // per-frame hook (kiosk callouts track nodes)
     const baseCol = (p) => colorBy === 'platform' ? ((platforms[p.p] || {}).color || COL.teal) : (clusterCol[p.c] || COL.teal);
 
     // ---- data state, rebuilt in place by setData() (no DOM churn, no leak) ----
@@ -400,6 +401,7 @@
       tickTween(now);
       if (spin && !dragging && !tween) cam.yaw += spinRate * dt;
       draw(dt);
+      if (onFrame) onFrame();
     }
 
     // ---- interaction ----
@@ -464,6 +466,9 @@
       setCam(c) { tween = null; Object.assign(cam, c); if (!raf && visible) raf = requestAnimationFrame(loop); },
       stop() { tween = null; spin = false; },   // freeze all camera motion (used on kiosk pause)
       pointCount() { return pts.length; },
+      points() { return pts; },                  // enriched nodes (p/a/t/en/dt/sn/c/e) for callout cards
+      loudIndex() { return loud; },
+      nodeScreen(i) { const p = pts[i]; return (p && p._sx != null) ? { sx: p._sx, sy: p._sy, r: p._r } : null; },
       resize, destroy,
     };
   }

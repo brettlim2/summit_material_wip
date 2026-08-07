@@ -63,6 +63,50 @@
 /* kiosk: neutralise the story tooltip's shadow/blur — flat + legible at distance */
 .kiosk .viz-node-tip { box-shadow: none; font-size: 14px; }
 
+#kiosk-graph { z-index: 1; }
+
+/* ---- platform legend (teach colour → platform) ---- */
+.kiosk__legend {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 4;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 10px clamp(14px, 4vw, 28px);
+  font-family: var(--mn-font-mono, monospace); pointer-events: none;
+}
+.kiosk__legend-lead {
+  font-size: clamp(9px, 1.3vh, 12px); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--mn-mist, #8FA8A3);
+}
+.pchip { display: inline-flex; align-items: center; gap: 5px; }
+.pchip__g { width: 15px; height: 15px; display: inline-block; }
+.pchip__l { font-size: clamp(10px, 1.4vh, 13px); color: var(--mn-ice, #DEE9E7); letter-spacing: .02em; }
+
+/* ---- leader lines (card → node) ---- */
+.kiosk__leaders { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.leader-line { stroke: var(--mn-teal, #00C4B0); stroke-width: 1.5; stroke-dasharray: 2 4; opacity: 0; transition: opacity .3s ease; }
+.leader-dot { fill: none; stroke: var(--mn-teal, #00C4B0); stroke-width: 2; opacity: 0; transition: opacity .3s ease; }
+
+/* ---- real post callout cards ---- */
+.kiosk__cards { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.kiosk__card-slot {
+  position: absolute; top: clamp(48px, 9vh, 88px); width: min(46vw, 264px);
+  opacity: 0; transform: translateY(-6px); transition: opacity .35s ease, transform .35s ease;
+}
+.kiosk__cards.in .kiosk__card-slot { opacity: 1; transform: none; }
+.slot-right { right: clamp(12px, 3.5vw, 26px); }
+.slot-left { left: clamp(12px, 3.5vw, 26px); }
+
+.post-card { background: var(--mn-night, #0B0E18); border: 1px solid var(--mn-border, #2B453F); border-radius: 8px; padding: 11px 13px; }
+.post-card__head { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+.post-card__glyph { width: 18px; height: 18px; flex: 0 0 auto; }
+.post-card__plat { font-family: var(--mn-font-mono, monospace); font-size: 12px; letter-spacing: .04em; color: var(--mn-ice, #DEE9E7); }
+.post-card__sent { width: 8px; height: 8px; border-radius: 50%; margin-left: auto; flex: 0 0 auto; }
+.post-card__sent--pos { background: var(--mn-pos, #00C4B0); }
+.post-card__sent--neu { background: var(--mn-neu, #8FA8A3); }
+.post-card__sent--neg { background: var(--mn-neg, #0E4D46); }
+.post-card__author { font-family: var(--mn-font-body, sans-serif); font-weight: 700; font-size: 13px; color: var(--mn-heading, #F3F7F6); margin-bottom: 3px; }
+.post-card__text { font-family: var(--mn-font-body, sans-serif); font-size: 13.5px; line-height: 1.34; color: var(--mn-body, #C3D4D1); margin-bottom: 8px; }
+.post-card__meta { font-family: var(--mn-font-mono, monospace); font-size: 11px; letter-spacing: .03em; color: var(--mn-mist, #8FA8A3); }
+
 /* ---- narration ---- */
 .kiosk__narr {
   flex: 0 0 auto;
