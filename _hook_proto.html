@@ -1,0 +1,101 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0B0E18;--abyss:#07090B;--card:#152420;--border:#2B453F;--wire:#1C3833;--heading:#F2F7F6;--ice:#DEE9E7;--body:#C3D4D1;--mist:#8FA8A3;--faint:#5F7A76;--teal:#00C4B0;--tealL:#7FE3D6;--deep:#0E4D46;--volt:#BBFF2B;--disp:'Space Grotesk';--mono:'JetBrains Mono';--sans:'DM Sans';}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1d24;font-family:var(--sans);display:flex;gap:28px;justify-content:center;padding:34px 20px;flex-wrap:wrap}
+.frame{width:390px;min-height:780px;background:var(--abyss);border-radius:26px;padding:30px 26px;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.caption{position:absolute;top:-24px;left:0;color:#9aa;font-family:var(--mono);font-size:12px;letter-spacing:.1em}
+.kick{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--teal)}
+.mark{width:26px;height:26px;border-radius:50%;background:var(--teal);display:grid;place-items:center;font-family:var(--disp);font-weight:700;font-size:13px;color:#03050A}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:44px}
+.top .nm{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ice)}
+.lead{font-family:var(--disp);font-weight:700;line-height:1.02;letter-spacing:-.02em;color:var(--heading)}
+.sub{font-size:15px;line-height:1.55;color:var(--body);max-width:34ch}
+.stop{color:var(--teal)}
+.qr{position:absolute;bottom:26px;left:26px;display:flex;align-items:center;gap:10px;color:var(--mist);font-family:var(--mono);font-size:10px;letter-spacing:.1em}
+.qrbox{width:44px;height:44px;border:1px solid var(--border);border-radius:6px;display:grid;place-items:center;color:var(--faint);font-size:8px}
+/* ---- Option 1 ---- */
+.frag{position:absolute}
+.frag .box{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:8px 10px;max-width:150px}
+.frag .m{font-family:var(--mono);font-size:8px;letter-spacing:.06em;color:var(--teal);text-transform:uppercase;margin-bottom:3px;display:flex;gap:5px;align-items:center}
+.frag .m i{width:5px;height:5px;border-radius:50%;background:var(--teal);display:inline-block}
+.frag .t{font-size:11.5px;line-height:1.35;color:var(--ice)}
+.tag{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--volt);text-transform:uppercase}
+.tagt{fill:var(--mist);font-family:var(--mono);font-size:9px;letter-spacing:.1em}
+/* ---- Option 2 ---- */
+.kin{margin-top:6px}
+.kin .w{font-family:var(--disp);font-weight:700;line-height:.98;letter-spacing:-.01em;color:var(--heading);font-size:64px;position:relative;display:inline-block}
+.loops{position:relative}
+.jumps span{display:inline-block}
+.turns{transform:rotate(-7deg);transform-origin:left center}
+</style></head>
+<body>
+
+<!-- ============ OPTION 1 — THE DRAWN CONVERSATION ============ -->
+<div class="frame">
+  <div class="caption">OPTION 1 · THE DRAWN CONVERSATION</div>
+  <div class="top"><span class="mark">M</span><span class="nm">MessyNet</span></div>
+  <div class="kick">Field recording MN-03 · Meltwater Summit 2026</div>
+
+  <div style="position:relative;height:430px;margin-top:14px">
+    <svg viewBox="0 0 340 430" width="100%" height="430" style="position:absolute;inset:0;overflow:visible">
+      <!-- thread -->
+      <path d="M20,52 C70,44 120,60 150,86" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- loop back -->
+      <path d="M150,86 C185,110 150,150 110,142 C80,136 96,104 128,110" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- jump (dashed leap) -->
+      <path d="M128,110 C170,150 210,150 250,196" fill="none" stroke="var(--teal)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2 7"/>
+      <!-- across to the Thai (switch), crossing left -->
+      <path d="M250,196 C200,214 150,196 96,214" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- hairpin turn down -->
+      <path d="M96,214 C60,226 58,268 92,276 C120,282 118,320 96,338" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- origin volt dot -->
+      <circle cx="20" cy="52" r="5" fill="var(--volt)"/>
+      <!-- behaviour ticks + labels -->
+      <line x1="150" y1="130" x2="150" y2="150" stroke="var(--mist)" stroke-width="1"/>
+      <text x="150" y="164" text-anchor="middle" class="tagt" fill="var(--volt)">LOOPS</text>
+      <line x1="205" y1="150" x2="205" y2="168" stroke="var(--mist)" stroke-width="1" stroke-dasharray="2 3"/>
+      <text x="205" y="182" text-anchor="middle" class="tagt" fill="var(--volt)">JUMPS</text>
+      <text x="176" y="196" text-anchor="start" class="tagt" fill="var(--volt)">SWITCHES →</text>
+      <line x1="52" y1="258" x2="70" y2="258" stroke="var(--mist)" stroke-width="1"/>
+      <text x="24" y="262" text-anchor="start" class="tagt" fill="var(--volt)">TURNS</text>
+    </svg>
+
+    <!-- fragments -->
+    <div class="frag" style="left:0;top:22px"><div class="box"><div class="m"><i></i>TIKTOK · VN</div><div class="t">#goclamdep #makeup #biore ✨</div></div></div>
+    <div class="frag" style="left:150px;top:78px"><div class="box"><div class="m"><i></i>REVIEW · EN</div><div class="t">no white cast, repurchasing 5★</div></div></div>
+    <div class="frag" style="left:96px;top:196px"><div class="box" style="border-color:var(--teal)"><div class="m" style="color:var(--tealL)"><i style="background:var(--tealL)"></i>TIKTOK · TH</div><div class="t">รีวิว Bioré UV ตัวใหม่?</div></div></div>
+    <div class="frag" style="left:210px;top:250px"><div class="box"><div class="m"><i></i>TIKTOK · EN</div><div class="t">STRAY KIDS collab?! say less</div></div></div>
+    <div class="frag" style="left:22px;top:330px"><div class="box"><div class="m"><i></i>FACEBOOK · ID</div><div class="t">kok beda? takut palsu 😥</div></div></div>
+  </div>
+
+  <h1 class="lead" style="font-size:34px;margin-top:6px">The conversation<br>doesn’t move in<br>a straight line<span class="stop">.</span></h1>
+  <div class="qr"><div class="qrbox">QR</div><div>scan to<br>read it whole</div></div>
+</div>
+
+<!-- ============ OPTION 2 — KINETIC FOUR-WORD TYPE ============ -->
+<div class="frame">
+  <div class="caption">OPTION 2 · KINETIC FOUR-WORD TYPE</div>
+  <div class="top"><span class="mark">M</span><span class="nm">MessyNet</span></div>
+  <div class="kick">Field recording MN-03 · Meltwater Summit 2026</div>
+
+  <div class="kin" style="margin-top:60px">
+    <!-- LOOPS with a looping stroke -->
+    <div style="position:relative;display:inline-block;margin-bottom:6px">
+      <span class="w">Loops</span>
+      <svg width="150" height="60" style="position:absolute;left:-14px;top:-6px;overflow:visible" viewBox="0 0 150 60"><path d="M150,44 C182,44 182,4 150,8 C120,12 128,52 156,50" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"/></svg>
+    </div>
+    <!-- JUMPS with jumping letters -->
+    <div class="jumps" style="margin-bottom:6px"><span class="w" style="transform:translateY(-14px)">J</span><span class="w" style="transform:translateY(6px)">u</span><span class="w" style="transform:translateY(-8px)">m</span><span class="w" style="transform:translateY(10px)">p</span><span class="w" style="transform:translateY(-2px);color:var(--volt)">s</span></div>
+    <!-- SWITCHES half-switched script -->
+    <div style="margin-bottom:6px"><span class="w">Swit</span><span class="w" style="color:var(--teal)">ᐳ</span><span class="w">ches</span><span style="font-family:var(--mono);font-size:12px;color:var(--mist);letter-spacing:.1em;margin-left:10px;vertical-align:middle">EN ↔ ไทย ↔ VN</span></div>
+    <!-- TURNS rotated -->
+    <div class="turns"><span class="w">Turns<span class="stop">.</span></span></div>
+  </div>
+
+  <p class="sub" style="margin-top:36px">One conversation. Four ways<br>it won’t sit still.</p>
+  <div class="qr"><div class="qrbox">QR</div><div>scan to<br>read it whole</div></div>
+</div>
+
+</body></html>

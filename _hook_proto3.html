@@ -1,0 +1,63 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--abyss:#07090B;--card:#152420;--border:#2B453F;--wire:#1C3833;--heading:#F2F7F6;--ice:#DEE9E7;--body:#C3D4D1;--mist:#8FA8A3;--faint:#5F7A76;--teal:#00C4B0;--tealL:#7FE3D6;--deep:#0E4D46;--volt:#BBFF2B;--disp:'Space Grotesk';--mono:'JetBrains Mono';--sans:'DM Sans';}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#14171d;font-family:var(--sans);display:flex;justify-content:center;padding:24px}
+.frame{width:390px;min-height:790px;background:var(--abyss);border-radius:26px;padding:30px 26px;position:relative;overflow:hidden}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:22px}
+.mark{width:26px;height:26px;border-radius:50%;background:var(--teal);display:grid;place-items:center;font-family:var(--disp);font-weight:700;font-size:13px;color:#03050A}
+.nm{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ice)}
+.kick{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--teal);margin-bottom:20px}
+/* ---- kinetic hero words ---- */
+.words{position:relative}
+.w{font-family:var(--disp);font-weight:700;font-size:50px;line-height:1.14;color:var(--heading);letter-spacing:-.01em;display:block;position:relative}
+.loops .lp{position:absolute;left:118px;top:-6px;pointer-events:none}
+.jumps b{display:inline-block;animation:bob 2.2s ease-in-out infinite}
+.jumps b:nth-child(2){animation-delay:.12s}.jumps b:nth-child(3){animation-delay:.24s}.jumps b:nth-child(4){animation-delay:.36s}.jumps b:nth-child(5){animation-delay:.48s;color:var(--volt)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+.switches .tag{font-family:var(--mono);font-size:12px;letter-spacing:.05em;color:var(--tealL);vertical-align:middle;margin-left:12px;white-space:nowrap}
+.turns{display:inline-block;animation:tilt 4.5s ease-in-out infinite;transform-origin:8% 60%}
+@keyframes tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg)}}
+.stop{color:var(--teal)}
+.sub{font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--mist);margin-top:16px;text-transform:uppercase}
+/* ---- mini drawn conversation ---- */
+.conv{position:relative;height:150px;margin-top:22px;border-top:1px solid var(--wire);padding-top:16px}
+.convlabel{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;margin-bottom:8px}
+.chip{position:absolute;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 9px;max-width:150px;z-index:2}
+.chip.tf{border-color:var(--teal)}
+.chip .m{font-family:var(--mono);font-size:8px;letter-spacing:.06em;color:var(--teal);text-transform:uppercase;margin-bottom:2px}
+.chip .m.tl{color:var(--tealL)}
+.chip .t{font-size:11px;line-height:1.3;color:var(--ice)}
+/* ---- footer ---- */
+.lead{font-family:var(--disp);font-weight:700;font-size:26px;line-height:1.1;letter-spacing:-.015em;color:var(--heading);margin-top:26px}
+.btn{margin-top:20px;display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.06em;padding:13px 20px;border-radius:6px;border:1px solid var(--border);color:var(--ice)}
+</style></head>
+<body>
+<div class="frame">
+  <div class="top"><span class="mark">M</span><span class="nm">MessyNet</span></div>
+  <div class="kick">Field recording MN-03 · Take one</div>
+
+  <div class="words">
+    <span class="w loops">Loops<svg class="lp" width="70" height="60" viewBox="0 0 70 60"><path d="M2,42 C40,42 40,2 16,10 C-2,16 6,54 44,48 C58,46 66,38 66,30" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"/></svg></span>
+    <span class="w jumps"><b>J</b><b>u</b><b>m</b><b>p</b><b>s</b></span>
+    <span class="w switches">Switches<span class="tag">EN · ไทย · VN</span></span>
+    <span class="w"><span class="turns">Turns<span class="stop">.</span></span></span>
+  </div>
+  <div class="sub">One conversation — four ways it won’t sit still.</div>
+
+  <div class="conv">
+    <div class="convlabel">↳ the same conversation, read whole</div>
+    <svg width="100%" height="120" viewBox="0 0 338 120" style="position:absolute;left:0;top:32px;overflow:visible">
+      <circle cx="18" cy="20" r="4.5" fill="var(--volt)"/>
+      <path d="M18,20 C90,14 120,44 176,40 C150,60 120,54 96,72 C150,66 220,70 250,92" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <div class="chip" style="left:24px;top:24px"><div class="m">Review · EN</div><div class="t">no white cast, 5★</div></div>
+    <div class="chip tf" style="left:150px;top:56px"><div class="m tl">TikTok · TH</div><div class="t">รีวิว Bioré UV?</div></div>
+    <div class="chip" style="left:210px;top:96px"><div class="m">FB · ID</div><div class="t">takut palsu 😥</div></div>
+  </div>
+
+  <h1 class="lead">Read the conversation<br>whole<span class="stop">.</span></h1>
+  <div class="btn">Begin the story ↓</div>
+</div>
+</body></html>
