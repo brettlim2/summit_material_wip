@@ -282,7 +282,15 @@
       AX.forEach(a => { const vs = pts.map(p => p[a]).sort((u, v) => u - v); lo[a] = vs[Math.floor(vs.length * 0.02)]; hi[a] = vs[Math.min(vs.length - 1, Math.ceil(vs.length * 0.98))]; med[a] = vs[Math.floor(vs.length / 2)]; });
       const span = Math.max.apply(null, AX.map(a => hi[a] - lo[a])) || 1;
       pts.forEach(p => { p.X = (p.x - med.x) / span; p.Y = (p.y - med.y) / span; p.Z = (p.z - med.z) / span; p._on = 1; p._lang = langOf3(p.t || ''); });
-      loud = 0; pts.forEach((p, i) => { if ((p.e || 0) > (pts[loud].e || 0)) loud = i; });
+      // The volt anchor prefers on-topic posts (p.ok, set at bake time) — a scraped
+      // corpus can contain off-topic noise with huge engagement (e.g. viral unrelated
+      // news); the one signal on screen shouldn't be a random unrelated post. Falls
+      // back to the pure engagement leader if nothing is flagged on-topic. (loudSet
+      // guards the comparison baseline so an ineligible pts[0] can't suppress a
+      // later, legitimately-eligible, lower-engagement pick.)
+      const hasOk = pts.some(p => p.ok);
+      loud = 0; let loudSet = false;
+      pts.forEach((p, i) => { if (hasOk && !p.ok) return; if (!loudSet || (p.e || 0) > (pts[loud].e || 0)) { loud = i; loudSet = true; } });
       const cc = {}; pts.forEach(p => { cc[p.c] = (cc[p.c] || 0) + 1; });
       topC = pts[0].c; topN = 0; Object.keys(cc).forEach(k => { if (cc[k] > topN) { topN = cc[k]; topC = +k; } });
       jumpPts = new Set();
@@ -381,9 +389,9 @@
         const near = clamp01(1 - (q.depth + 1) / 2), onF = p._on;
         const rBase = Math.min(26, Math.max(1.4, (2.6 + 6.4 * (p.e || 0)) * q.sc * rScale));
         const rad = i === loud ? rBase * 2.2 : rBase * (0.7 + 0.3 * onF);   // one volt: a larger, solid, flat disc — no ring/glow (design-system)
-        ctx.globalAlpha = i === loud ? 1 : clamp01(0.12 + (0.4 + 0.6 * near - 0.12) * onF);
+        ctx.globalAlpha = i === loud ? 1 : clamp01(0.1 + (0.4 + 0.6 * near - 0.1) * onF);
         ctx.beginPath(); ctx.arc(q.sx, q.sy, rad, 0, 7);
-        ctx.fillStyle = i === loud ? COL.volt : (onF > 0.5 ? baseCol(p) : COL.mist);
+        ctx.fillStyle = i === loud ? COL.volt : baseCol(p);   // de-emphasis is alpha-only — keep platform colour (so 'mist' can't be mistaken for a platform)
         ctx.fill();
         p._sx = q.sx; p._sy = q.sy; p._r = rad;
       }

@@ -94,18 +94,48 @@
 .kiosk__cards.in .kiosk__card-slot { opacity: 1; transform: none; }
 .slot-right { right: clamp(12px, 3.5vw, 26px); }
 .slot-left { left: clamp(12px, 3.5vw, 26px); }
+.slot-hero { left: 50%; transform: translate(-50%, -6px); width: min(84vw, 380px); top: clamp(56px, 11vh, 110px); }
+.kiosk__cards.in .slot-hero { transform: translate(-50%, 0); }
 
-.post-card { background: var(--mn-night, #0B0E18); border: 1px solid var(--mn-border, #2B453F); border-radius: 8px; padding: 11px 13px; }
+.post-card { background: var(--mn-card, #152420); border: 1px solid var(--mn-border, #2B453F); border-radius: 8px; padding: 11px 13px; }
 .post-card__head { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
 .post-card__glyph { width: 18px; height: 18px; flex: 0 0 auto; }
 .post-card__plat { font-family: var(--mn-font-mono, monospace); font-size: 12px; letter-spacing: .04em; color: var(--mn-ice, #DEE9E7); }
-.post-card__sent { width: 8px; height: 8px; border-radius: 50%; margin-left: auto; flex: 0 0 auto; }
+.post-card__sent { width: 9px; height: 9px; border-radius: 50%; margin-left: auto; flex: 0 0 auto; border: 1px solid var(--mn-border, #2B453F); }
 .post-card__sent--pos { background: var(--mn-pos, #00C4B0); }
 .post-card__sent--neu { background: var(--mn-neu, #8FA8A3); }
 .post-card__sent--neg { background: var(--mn-neg, #0E4D46); }
 .post-card__author { font-family: var(--mn-font-body, sans-serif); font-weight: 700; font-size: 13px; color: var(--mn-heading, #F3F7F6); margin-bottom: 3px; }
-.post-card__text { font-family: var(--mn-font-body, sans-serif); font-size: 13.5px; line-height: 1.34; color: var(--mn-body, #C3D4D1); margin-bottom: 8px; }
+.post-card__text { font-family: var(--mn-font-body, sans-serif); font-size: 13.5px; line-height: 1.34; color: var(--mn-body, #C3D4D1); margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .post-card__meta { font-family: var(--mn-font-mono, monospace); font-size: 11px; letter-spacing: .03em; color: var(--mn-mist, #8FA8A3); }
+
+/* ---- hero card (intro/turn/closer — the one loudest real post, no photo needed) ---- */
+.post-card--hero {
+  padding: clamp(16px, 2.6vh, 24px) clamp(18px, 3.4vw, 26px);
+  border-color: var(--mn-teal, #00C4B0);
+}
+.post-card--hero .post-card__glyph { width: 22px; height: 22px; }
+.post-card--hero .post-card__plat { font-size: 13px; }
+.post-card--hero .post-card__sent { width: 10px; height: 10px; }
+.post-card__quote {
+  font-family: var(--mn-font-display, 'Space Grotesk', sans-serif);
+  font-weight: 600; font-size: clamp(19px, 3.2vw, 26px); line-height: 1.22; letter-spacing: -.005em;
+  color: var(--mn-heading, #F3F7F6);
+  margin: 2px 0 10px;
+  display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.post-card__quote::before { content: '“'; color: var(--mn-teal, #00C4B0); }
+.post-card__quote::after { content: '”'; color: var(--mn-teal, #00C4B0); }
+.post-card--hero .post-card__author {
+  font-family: var(--mn-font-body, sans-serif); font-weight: 400; font-style: italic;
+  font-size: 13px; color: var(--mn-mist, #8FA8A3); margin-bottom: 12px;
+}
+.post-card__stat { display: flex; align-items: baseline; gap: 8px; padding-top: 10px; border-top: 1px solid var(--mn-border, #2B453F); }
+.post-card__stat-n {
+  font-family: var(--mn-font-display, 'Space Grotesk', sans-serif); font-weight: 700;
+  font-size: clamp(22px, 4vw, 32px); color: var(--mn-teal, #00C4B0); line-height: 1;
+}
+.post-card__stat-l { font-family: var(--mn-font-mono, monospace); font-size: 11px; letter-spacing: .04em; color: var(--mn-mist, #8FA8A3); }
 
 /* ---- narration ---- */
 .kiosk__narr {

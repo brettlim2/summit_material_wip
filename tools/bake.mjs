@@ -31,24 +31,45 @@ const RAW_DIR = process.env.RAW_DIR ||
 
 /* platform display — teal family + tonal neutrals only (design-system: flat
    colour, only teal/deep/volt identify the brand; volt is never a category). */
+// five distinguishable steps within the teal family (no external brand colour,
+// none equal to the de-emphasis mist #8FA8A3 which would misread as a platform).
 const PLATFORMS = {
-  facebook:  { label: 'Facebook',  short: 'FB', color: '#00C4B0' }, // teal
-  tiktok:    { label: 'TikTok',    short: 'TT', color: '#7FE3D6' }, // teal light
-  instagram: { label: 'Instagram', short: 'IG', color: '#4FBEAF' }, // teal mid
-  linkedin:  { label: 'LinkedIn',  short: 'LI', color: '#8FA8A3' }, // mist
-  youtube:   { label: 'YouTube',   short: 'YT', color: '#5F7A76' }, // faint
-  reddit:    { label: 'Reddit',    short: 'RD', color: '#C3D4D1' }, // body
+  facebook:  { label: 'Facebook',  short: 'FB', color: '#00C4B0' }, // saturated teal
+  tiktok:    { label: 'TikTok',    short: 'TT', color: '#7FE3D6' }, // light aqua
+  instagram: { label: 'Instagram', short: 'IG', color: '#4FBEAF' }, // mid teal
+  linkedin:  { label: 'LinkedIn',  short: 'LI', color: '#2E7D74' }, // dark teal
+  youtube:   { label: 'YouTube',   short: 'YT', color: '#C3D4D1' }, // pale teal
+  reddit:    { label: 'Reddit',    short: 'RD', color: '#8FA8A3' }, // mist (rarely present)
 };
 
 /* roster — display metadata. Data comes from the real analysis; this is only the
    framing (name, sector, region). Order = cycle order (Bioré anchors). */
 const ROSTER = [
-  { key: 'biore',    requester: 'Biore',             name: 'Bioré',        sector: 'Beauty · skincare',            region: 'APAC' },
-  { key: 'manulife', requester: 'manulife',          name: 'Manulife',     sector: 'Insurance · financial services', region: 'Singapore · APAC' },
+  { key: 'biore',    requester: 'Biore',             name: 'Bioré',        sector: 'Beauty · skincare',            region: 'APAC',
+    keywords: ['biore', 'bioré', 'sabun', 'skincare', 'sunscreen', 'uv'] },
+  { key: 'manulife', requester: 'manulife',          name: 'Manulife',     sector: 'Insurance · financial services', region: 'Singapore · APAC',
+    keywords: ['manulife'] },
   { key: 'reliance', requester: '26080401_reliance', name: 'Reliance Jio', sector: 'Telecom',                       region: 'India',
-    codeMap: { '?': 'youtube' } },
-  { key: 'gcash',    requester: '26062401_gcash',    name: 'GCash',        sector: 'Fintech · e-wallet',            region: 'Philippines' },
+    codeMap: { '?': 'youtube' }, keywords: ['jio', 'reliance'] },
+  // NOTE: 26062401_gcash (32k docs) is NOT GCash content — verified Aug 2026, its
+  // corpus is 100% unrelated global geopolitical news (Iran/Russia/Israel/China),
+  // despite the name — a data-labeling mismatch upstream. GCash_IG is the real,
+  // on-topic corpus (54/96 sampled posts explicitly mention GCash; every cluster is
+  // a genuine GCash campaign — #GCashStories, #KasamaMoMangarap, #GInsure, #GGives).
+  { key: 'gcash',    requester: 'GCash_IG',          name: 'GCash',        sector: 'Fintech · e-wallet',            region: 'Philippines',
+    keywords: ['gcash', 'gsave', 'gcredit', 'gforest', 'gxchange', 'ginsure', 'ggives'] },
 ];
+
+// Scraped social corpora carry off-topic noise (e.g. GCash's set includes generic
+// "#breakingnews" TikTok content with no brand mention). Flag on-topic posts so the
+// kiosk's featured "hero" story — and the camera's one-volt anchor — never surfaces
+// a random unrelated post as if it were the brand's story. Falls back gracefully:
+// a brand with zero keyword hits keeps its original (unfiltered) engagement leader.
+function markOnTopic(points, keywords) {
+  if (!keywords || !keywords.length) { points.forEach(p => p.ok = 1); return; }
+  const re = new RegExp(keywords.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
+  points.forEach(p => { p.ok = re.test(p.t || '') || re.test(p.a || '') ? 1 : 0; });
+}
 
 /* ---- tiny fetch/poll (Node 18+ global fetch) ---- */
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -87,6 +108,11 @@ function buildBrand(r, A) {
     p.dt = raw.date || '';                                          // post date
     p.sn = raw.sentiment != null ? +(+raw.sentiment).toFixed(2) : 0; // sentiment −1..1
   });
+  markOnTopic(proj.points, r.keywords);
+  const onTopicN = proj.points.filter(p => p.ok).length;
+  if (r.keywords && r.keywords.length && onTopicN < proj.points.length * 0.15) {
+    console.warn(`  ⚠ ${r.key}: only ${onTopicN}/${proj.points.length} posts mention the brand — corpus may be noisy/off-topic (requester "${r.requester}").`);
+  }
 
   // only the platforms actually present, in mix order
   const present = Object.keys(model.platformMix || {}).map(k => cm[k] || k);

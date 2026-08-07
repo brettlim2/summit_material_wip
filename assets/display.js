@@ -47,8 +47,8 @@
         <div class="kiosk__stage">
           <div id="kiosk-graph"></div>
           <svg class="kiosk__leaders" id="k-leaders" preserveAspectRatio="none"></svg>
-          <div class="kiosk__cards" id="k-cards"></div>
-          <div class="kiosk__legend" id="k-legend"></div>
+          <div class="kiosk__cards" id="k-cards" aria-hidden="true"></div>
+          <div class="kiosk__legend" id="k-legend" aria-hidden="true"></div>
           <div class="kiosk__paused" id="k-paused">paused — drag to explore</div>
         </div>
         <div class="kiosk__narr" id="k-narr">
@@ -224,28 +224,43 @@
 
     /* ---------- real post callout cards ---------- */
     const sentClass = (sn) => sn > 0.2 ? 'pos' : sn < -0.05 ? 'neg' : 'neu';
-    function cardHTML(i) {
+    const fmtDate = (MN.transform && MN.transform.mmdd) || ((x) => x);
+    // hero = the single-card moments (intro/turn/closer feature THE loud post — the
+    // one volt node). No photos: real text set as a pull-quote + a big stat number
+    // does the "eye-catching" work instead, and it looks identical across all 4 brands.
+    function cardHTML(i, hero) {
       const p = graph.points()[i]; if (!p) return '';
       const plat = brand.platforms[p.p] || { label: p.p, color: '#00C4B0' };
-      return '<div class="post-card">' +
+      const cls = hero ? 'post-card post-card--hero' : 'post-card';
+      return '<div class="' + cls + '">' +
         '<div class="post-card__head"><span class="post-card__glyph" style="color:' + plat.color + '">' + glyphSVG(p.p) + '</span>' +
         '<span class="post-card__plat">' + esc(plat.label) + '</span>' +
         '<span class="post-card__sent post-card__sent--' + sentClass(p.sn || 0) + '"></span></div>' +
-        (p.a ? '<div class="post-card__author">' + esc(p.a) + '</div>' : '') +
-        '<div class="post-card__text">' + esc(p.t || '') + '</div>' +
-        '<div class="post-card__meta">' + (p.en || 0).toLocaleString() + ' engagements' + (p.dt ? ' · ' + esc(p.dt) : '') + '</div>' +
+        (hero ? '<div class="post-card__quote">' + esc(p.t || '') + '</div>' : '<div class="post-card__text">' + esc(p.t || '') + '</div>') +
+        (p.a ? '<div class="post-card__author">' + (hero ? '— ' : '') + esc(p.a) + '</div>' : '') +
+        (hero
+          ? '<div class="post-card__stat"><span class="post-card__stat-n">' + (p.en || 0).toLocaleString() + '</span><span class="post-card__stat-l">engagements' + (p.dt ? ' · ' + esc(fmtDate(p.dt)) : '') + '</span></div>'
+          : '<div class="post-card__meta">' + (p.en || 0).toLocaleString() + ' engagements' + (p.dt ? ' · ' + esc(fmtDate(p.dt)) : '') + '</div>') +
         '</div>';
     }
-    let activeCards = [];
+    let activeCards = [], cardToken = 0;
     const SVGNS = 'http://www.w3.org/2000/svg';
     function clearCards() { activeCards = []; elCards.innerHTML = ''; elLeaders.innerHTML = ''; elCards.classList.remove('in'); }
+    const elStage = ref('kiosk-graph').parentElement;   // .kiosk__stage — the shared coordinate origin for cards/leaders/canvas
+    // getBoundingClientRect (not offsetLeft/Top) so the centered hero slot's CSS
+    // transform: translate(-50%, …) is accounted for correctly.
+    function reanchor() {
+      const sr = elStage.getBoundingClientRect();
+      activeCards.forEach(c => { const r = c.cardEl.getBoundingClientRect(); c.ax = r.left - sr.left + r.width / 2; c.ay = r.top - sr.top + r.height; });
+    }
     function showCards(idxs) {
       clearCards();
-      idxs = (idxs || []).filter(i => i != null && i >= 0).slice(0, 2);
+      idxs = (idxs || []).filter((i, k, arr) => i != null && i >= 0 && arr.indexOf(i) === k).slice(0, 2);  // dedupe
       if (!idxs.length) return;
-      const twin = idxs.length >= 2;
+      const twin = idxs.length >= 2, hero = !twin, my = ++cardToken;
       idxs.forEach((i, k) => {
-        const wrap = el('<div class="kiosk__card-slot ' + (twin ? (k === 0 ? 'slot-left' : 'slot-right') : 'slot-right') + '">' + cardHTML(i) + '</div>');
+        const slotCls = twin ? (k === 0 ? 'slot-left' : 'slot-right') : 'slot-hero';
+        const wrap = el('<div class="kiosk__card-slot ' + slotCls + '">' + cardHTML(i, hero) + '</div>');
         elCards.appendChild(wrap);
         const line = document.createElementNS(SVGNS, 'line'); line.setAttribute('class', 'leader-line');
         const dot = document.createElementNS(SVGNS, 'circle'); dot.setAttribute('class', 'leader-dot'); dot.setAttribute('r', '5');
@@ -253,40 +268,56 @@
         activeCards.push({ idx: i, cardEl: wrap, line: line, dot: dot, ax: null, ay: null });
       });
       requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (my !== cardToken) return;              // a newer movement already claimed the cards
         elCards.classList.add('in');
-        activeCards.forEach(c => { c.ax = c.cardEl.offsetLeft + c.cardEl.offsetWidth / 2; c.ay = c.cardEl.offsetTop + c.cardEl.offsetHeight; });
+        reanchor();
         updateLeaders();
       }));
     }
     function updateLeaders() {
+      const loud = graph.loudIndex();
       for (let n = 0; n < activeCards.length; n++) {
         const c = activeCards[n], ns = graph.nodeScreen(c.idx);
         if (!ns || c.ax == null) { c.line.style.opacity = '0'; c.dot.style.opacity = '0'; continue; }
-        c.line.setAttribute('x1', ns.sx); c.line.setAttribute('y1', ns.sy); c.line.setAttribute('x2', c.ax); c.line.setAttribute('y2', c.ay);
-        c.dot.setAttribute('cx', ns.sx); c.dot.setAttribute('cy', ns.sy);
-        c.line.style.opacity = '1'; c.dot.style.opacity = '1';
+        // stop the line just outside the node disc so it never paints over the node
+        const dx = c.ax - ns.sx, dy = c.ay - ns.sy, len = Math.hypot(dx, dy) || 1, gap = (ns.r || 4) + 5;
+        c.line.setAttribute('x1', Math.round(ns.sx + dx / len * gap)); c.line.setAttribute('y1', Math.round(ns.sy + dy / len * gap));
+        c.line.setAttribute('x2', Math.round(c.ax)); c.line.setAttribute('y2', Math.round(c.ay));
+        c.line.style.opacity = '1';
+        if (c.idx === loud) { c.dot.style.opacity = '0'; }   // never ring the one volt element in teal
+        else { c.dot.setAttribute('cx', Math.round(ns.sx)); c.dot.setAttribute('cy', Math.round(ns.sy)); c.dot.style.opacity = '1'; }
       }
     }
     // pick the representative post(s) to feature for a movement
     function repFor(b, id) {
       const pts = graph.points(), loud = graph.loudIndex();
+      if (!pts.length) return [];
       const idx = pts.map((_, i) => i), eng = (i) => pts[i].en || 0;
       const topByEng = (arr) => arr.slice().sort((a, c) => eng(c) - eng(a))[0];
+      // prefer on-topic posts (p.ok, from bake) within a candidate pool; fall back to
+      // the full pool if the corpus has no keyword hits or none land in this pool —
+      // keeps a noisy scraped corpus from featuring an unrelated post as the story.
+      const preferOk = (arr) => { const ok = arr.filter(i => pts[i].ok); return ok.length ? ok : arr; };
       if (id === 'loop') {
         const cc = {}; pts.forEach(p => cc[p.c] = (cc[p.c] || 0) + 1);
         let topC = pts[0].c, tn = 0; Object.keys(cc).forEach(k => { if (cc[k] > tn) { tn = cc[k]; topC = +k; } });
         const inC = idx.filter(i => pts[i].c === topC);
-        return [topByEng(inC.length ? inC : idx)];
+        return [topByEng(preferOk(inC.length ? inC : idx))];
       }
       if (id === 'flip') {
-        let best = null, bs = -1;
-        (b.projection.edges || []).forEach(e => { const a = pts[e[0]], z = pts[e[1]]; if (a && z && a.p !== z.p) { const s = eng(e[0]) + eng(e[1]); if (s > bs) { bs = s; best = e; } } });
-        return best ? [best[0], best[1]] : [loud];
+        let best = null, bs = -1, bestOk = null, bsOk = -1;
+        (b.projection.edges || []).forEach(e => {
+          const a = pts[e[0]], z = pts[e[1]]; if (!a || !z || a.p === z.p) return;
+          const s = eng(e[0]) + eng(e[1]);
+          if (s > bs) { bs = s; best = e; }
+          if (a.ok && z.ok && s > bsOk) { bsOk = s; bestOk = e; }   // twin-card pair, both endpoints on-topic if possible
+        });
+        const e = bestOk || best;
+        return e ? [e[0], e[1]] : [loud];
       }
       if (id === 'twist') {
-        const langOf = (MN.transform && MN.transform.langOf) || (() => 'English');
-        const non = idx.filter(i => langOf(pts[i].t || '') !== 'English');
-        const eng2 = idx.filter(i => langOf(pts[i].t || '') === 'English');
+        const non = idx.filter(i => (pts[i]._lang || 'English') !== 'English');   // _lang cached in viz build()
+        const eng2 = idx.filter(i => (pts[i]._lang || 'English') === 'English');
         return [non.length ? topByEng(non) : loud, eng2.length ? topByEng(eng2) : loud];
       }
       return [loud]; // intro / turn / closer → the loudest post (the volt node)
@@ -315,6 +346,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') { reqWake(); if (!paused) runStep(); }
     });
+    window.addEventListener('resize', reanchor);   // keep card→node leader anchors correct after rotation
     reqWake();
 
     /* ---------- go ---------- */
