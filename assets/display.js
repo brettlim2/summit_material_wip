@@ -27,6 +27,7 @@
     // optional single-brand lock: ?only=biore
     const only = qs.get('only');
     const order = only && DATA.brands[only] ? [only] : DATA.order.filter(k => DATA.brands[k]);
+    if (!order.length) { app.innerHTML = '<div class="kiosk-empty">No display data. Run <code>node tools/bake.mjs</code>.</div>'; return; }
 
     // merged platform map (colours are shared across brands) for the one graph instance
     const allPlatforms = {};
@@ -86,7 +87,7 @@
     }
 
     function buildSeq(b) {
-      const a = avail(b);
+      const a = avail();
       const s = [{ id: 'intro', dur: T.INTRO }];
       if (a.loops) s.push({ id: 'loop', dur: T.HOLD });
       if (a.jumps) s.push({ id: 'flip', dur: T.HOLD });
@@ -117,7 +118,7 @@
       } else if (id === 'loop') {
         const f = graph.focusInfo('loops');
         graph.setMode('loops');
-        graph.moveTo({ fx: f.fx, fy: f.fy, fz: f.fz, dist: 2.0, pitch: -0.30 }, T.TRAVEL, null, () => graph.setSpin(true));
+        graph.moveTo({ fx: f.fx, fy: f.fy, fz: f.fz, dist: clamp(1.8, 2.6, 1.5 + 1.9 * f.r), pitch: -0.30 }, T.TRAVEL, null, () => graph.setSpin(true));
       } else if (id === 'flip') {
         graph.setMode('jumps'); graph.setSpin(false);
         graph.moveTo({ fx: 0, fy: 0, fz: 0, dist: 2.6, pitch: -0.18, yaw: cam.yaw + Math.PI }, T.SWEEP);  // sweep across the platform split
@@ -127,10 +128,11 @@
       } else if (id === 'turn') {
         const f = graph.focusInfo('turns');
         graph.setMode('turns'); graph.setSpin(false);
-        graph.moveTo({ fx: f.fx, fy: f.fy, fz: f.fz, dist: 1.8, pitch: -0.45, yaw: cam.yaw + 0.7 }, 1900, null, () => graph.setSpin(true));
-      } else { // closer
+        graph.moveTo({ fx: f.fx, fy: f.fy, fz: f.fz, dist: clamp(1.8, 2.8, 1.5 + 2.0 * f.r), pitch: -0.45, yaw: cam.yaw + 0.7 }, 1900, null, () => graph.setSpin(true));
+      } else { // closer — tween to the nearest HOME-equivalent yaw so it doesn't whip around a full turn
         graph.setMode(null);
-        graph.moveTo({ yaw: HOME.yaw, pitch: HOME.pitch, dist: 2.9, fx: 0, fy: 0, fz: 0 }, T.TRAVEL, null, () => graph.setSpin(true));
+        const nearYaw = HOME.yaw + Math.round((cam.yaw - HOME.yaw) / (2 * Math.PI)) * 2 * Math.PI;
+        graph.moveTo({ yaw: nearYaw, pitch: HOME.pitch, dist: 2.9, fx: 0, fy: 0, fz: 0 }, T.TRAVEL, null, () => graph.setSpin(true));
       }
       // stagger the copy behind the motion (motion is the hook)
       const copy = copyFor(b, id);
@@ -185,14 +187,13 @@
     }
 
     /* ---------- movement availability (fraction guards, per Cursor review) ---------- */
-    function avail(b) {
-      const pts = b.projection.points, N = pts.length || 1;
-      const cc = {}; pts.forEach(p => cc[p.c] = (cc[p.c] || 0) + 1);
-      const topFrac = Math.max.apply(null, Object.values(cc)) / N;
-      const langOf = (MN.transform && MN.transform.langOf) || (() => 'English');
-      const nonEng = pts.filter(p => langOf(p.t || '') !== 'English').length / N;
-      const xedges = (b.projection.edges || []).filter(e => { const a = pts[e[0]], z = pts[e[1]]; return a && z && a.p !== z.p; }).length;
-      return { loops: topFrac < 0.85 && topFrac > 0.02, jumps: xedges >= 3, switches: nonEng >= 0.05, turns: true };
+    // Gate movements on the SAME predicate the graph highlights use (focusInfo →
+    // active-set fraction) so the gate can't desync from what actually lights up.
+    // setData() has already run for this brand by the time buildSeq calls this.
+    function avail() {
+      const frac = (m) => graph.focusInfo(m).frac;
+      const lo = frac('loops'), ju = frac('jumps'), sw = frac('switches');
+      return { loops: lo > 0.05 && lo < 0.6, jumps: ju > 0.03 && ju < 0.85, switches: sw >= 0.05, turns: true };
     }
     function topJumpPair(b) {
       const pts = b.projection.points, counts = {};
@@ -207,6 +208,7 @@
     function onInteract() {
       paused = true;
       clearTimeout(stepTimer); clearTimeout(copyTimer);
+      graph.stop();                          // freeze camera (spin + in-flight tween) so a tap truly pauses
       freezeProgress();
       root.classList.add('is-paused');
       clearTimeout(idleTimer);
@@ -237,6 +239,7 @@
   function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   function listOf(a) { a = a || []; if (a.length <= 1) return a[0] || ''; if (a.length === 2) return a[0] + ' and ' + a[1]; return a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+  function clamp(lo, hi, v) { return v < lo ? lo : v > hi ? hi : v; }
 
   MN.display = { start };
 })();

@@ -60,6 +60,8 @@
   opacity: 0; transition: opacity .25s ease; pointer-events: none;
 }
 .kiosk.is-paused .kiosk__paused { opacity: 1; }
+/* kiosk: neutralise the story tooltip's shadow/blur — flat + legible at distance */
+.kiosk .viz-node-tip { box-shadow: none; font-size: 14px; }
 
 /* ---- narration ---- */
 .kiosk__narr {
@@ -68,7 +70,7 @@
   border-top: 1px solid var(--mn-border, #2B453F);
   background: var(--mn-card, #152420);
   opacity: 0; transition: opacity .25s ease, transform .6s ease;
-  min-height: 27vh;
+  height: clamp(200px, 29vh, 300px); overflow: hidden;   /* fixed height → the graph stage never resizes mid-brand */
 }
 .kiosk__narr.in { opacity: 1; }
 .kiosk__kicker {
@@ -101,12 +103,8 @@
 }
 
 /* ---- foot: dots · hint · progress ---- */
-.kiosk__foot { flex: 0 0 auto; }
-.kiosk__foot > .kiosk__dots,
-.kiosk__foot > .kiosk__hint {
-  display: inline-flex;
-}
 .kiosk__foot {
+  flex: 0 0 auto;
   display: grid; grid-template-columns: 1fr auto; align-items: center;
   gap: 8px; padding: clamp(8px, 1.6vh, 16px) clamp(18px, 4.4vw, 44px) 0;
 }
@@ -136,6 +134,6 @@
 
 /* landscape: give the graph more room, narration a touch tighter */
 @media (orientation: landscape) {
-  .kiosk__narr { min-height: 0; }
+  .kiosk__narr { height: clamp(150px, 34vh, 240px); }
   .kiosk__body { max-width: 52ch; }
 }

@@ -345,11 +345,10 @@
     resize();
 
     const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
-    function project(p, o) {
+    // trig hoisted per-frame into draw() — the camera is constant within a frame
+    function project(p, o, cyw, syw, cp, sp) {
       const X = p.X - cam.fx, Y = p.Y - cam.fy, Z = p.Z - cam.fz;
-      const cyw = Math.cos(cam.yaw), syw = Math.sin(cam.yaw);
       const x1 = X * cyw - Z * syw, z1 = X * syw + Z * cyw;
-      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
       const y1 = Y * cp - z1 * sp, z2 = Y * sp + z1 * cp;
       const sc = cam.dist / Math.max(0.35, cam.dist + z2);   // clamp denom: no sign-flip / blow-up
       o.sx = cx + x1 * sc * R; o.sy = cy + y1 * sc * R; o.sc = sc; o.depth = z2; return o;
@@ -359,7 +358,8 @@
     function draw(dt) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       if (!pts.length) return;
-      for (let i = 0; i < pts.length; i++) { const o = P2[i] || (P2[i] = {}); project(pts[i], o); }
+      const cyw = Math.cos(cam.yaw), syw = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      for (let i = 0; i < pts.length; i++) { const o = P2[i] || (P2[i] = {}); project(pts[i], o, cyw, syw, cp, sp); }
       const k = clamp01(dt / 0.4);                       // highlight cross-fade
       for (let i = 0; i < pts.length; i++) { const t = active(i) ? 1 : 0; pts[i]._on += (t - pts[i]._on) * k; }
       // edges — batched into two strokes (faint + bright), teal when jumping
@@ -379,15 +379,11 @@
         const i = order[oi], p = pts[i], q = P2[i];
         const near = clamp01(1 - (q.depth + 1) / 2), onF = p._on;
         const rBase = Math.min(26, Math.max(1.4, (2.6 + 6.4 * (p.e || 0)) * q.sc * rScale));
-        const rad = i === loud ? rBase * 1.7 : rBase * (0.7 + 0.3 * onF);
-        ctx.globalAlpha = clamp01(0.12 + (0.4 + 0.6 * near - 0.12) * onF);
+        const rad = i === loud ? rBase * 2.2 : rBase * (0.7 + 0.3 * onF);   // one volt: a larger, solid, flat disc — no ring/glow (design-system)
+        ctx.globalAlpha = i === loud ? 1 : clamp01(0.12 + (0.4 + 0.6 * near - 0.12) * onF);
         ctx.beginPath(); ctx.arc(q.sx, q.sy, rad, 0, 7);
         ctx.fillStyle = i === loud ? COL.volt : (onF > 0.5 ? baseCol(p) : COL.mist);
         ctx.fill();
-        if (i === loud) {                                // hard-edged volt ring — reads at 2m, still flat, still one volt
-          ctx.globalAlpha = 1; ctx.lineWidth = Math.max(1.5, 1.5 * rScale); ctx.strokeStyle = COL.volt;
-          ctx.beginPath(); ctx.arc(q.sx, q.sy, rad + 3 * rScale, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
-        }
         p._sx = q.sx; p._sy = q.sy; p._r = rad;
       }
       ctx.globalAlpha = 1;
@@ -409,7 +405,7 @@
     // ---- interaction ----
     function onDown(x, y) { dragging = true; moved = false; lastX = x; lastY = y; if (onInteract) onInteract('down'); }
     function onMove(x, y) { if (!dragging) return; const dx = x - lastX, dy = y - lastY; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true; cam.yaw += dx * 0.01; cam.pitch += dy * 0.01; cam.pitch = Math.max(-1.3, Math.min(1.3, cam.pitch)); lastX = x; lastY = y; spin = false; tween = null; }
-    function onUp(x, y) { dragging = false; if (!moved) pick(x, y); }
+    function onUp(x, y) { if (!dragging) return; dragging = false; if (!moved) pick(x, y); }
     function pick(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
       const mx = clientX - rect.left, my = clientY - rect.top;
@@ -432,6 +428,7 @@
     const onTS = e => { const t = e.touches[0]; if (t) { if (kiosk) e.preventDefault(); onDown(t.clientX, t.clientY); } };
     const onTM = e => { const t = e.touches[0]; if (t) { if (kiosk) e.preventDefault(); onMove(t.clientX, t.clientY); } };
     const onTE = e => { const t = e.changedTouches[0]; if (t) onUp(t.clientX, t.clientY); };
+    const onTC = () => { dragging = false; };   // cancelled touch must not leave drag stuck (would freeze spin forever)
     canvas.addEventListener('mousedown', onMD);
     window.addEventListener('mousemove', onWMove);
     window.addEventListener('mouseup', onWUp);
@@ -439,16 +436,20 @@
     canvas.addEventListener('touchmove', onTM, passive);
     canvas.addEventListener('touchend', onTE);
 
+    canvas.addEventListener('touchcancel', onTC);
     let io = null;
     try { io = new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible && !raf) raf = requestAnimationFrame(loop); }, { threshold: 0 }); io.observe(canvas); } catch (e) { }
     let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(resize, 160); };
     window.addEventListener('resize', onResize);
+    let ro = null; try { ro = new ResizeObserver(onResize); ro.observe(host); } catch (e) { }   // re-measure when the stage (not just window) changes
     raf = requestAnimationFrame(loop);
 
     function destroy() {
-      visible = false; if (raf) cancelAnimationFrame(raf); raf = 0;
+      visible = false; if (raf) cancelAnimationFrame(raf); raf = 0; clearTimeout(rt);
       window.removeEventListener('mousemove', onWMove); window.removeEventListener('mouseup', onWUp); window.removeEventListener('resize', onResize);
+      canvas.removeEventListener('mousedown', onMD); canvas.removeEventListener('touchstart', onTS); canvas.removeEventListener('touchmove', onTM); canvas.removeEventListener('touchend', onTE); canvas.removeEventListener('touchcancel', onTC);
       if (io) { try { io.disconnect(); } catch (e) { } }
+      if (ro) { try { ro.disconnect(); } catch (e) { } }
       host.innerHTML = '';
     }
 
@@ -458,9 +459,10 @@
       setSpin(v) { spin = !!v; if (v && !raf && visible) raf = requestAnimationFrame(loop); },
       setMode(m) { mode = m || null; if (tip) tip.classList.remove('show'); if (!raf && visible) raf = requestAnimationFrame(loop); },
       modeCounts() { return { loops: topN, jumps: jumpPts.size, switches: pts.filter(p => p._lang !== 'English').length, turns: turnsSet.size }; },
-      setData(projection) { build(projection); frameN = 0; resize(); },
+      setData(projection) { build(projection); frameN = 0; P2.length = 0; order.length = 0; },   // reuse canvas; no realloc
       moveTo, getCam, focusInfo, home() { return Object.assign({}, HOME); },
       setCam(c) { tween = null; Object.assign(cam, c); if (!raf && visible) raf = requestAnimationFrame(loop); },
+      stop() { tween = null; spin = false; },   // freeze all camera motion (used on kiosk pause)
       pointCount() { return pts.length; },
       resize, destroy,
     };
