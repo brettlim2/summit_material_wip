@@ -29,17 +29,16 @@ const LIMIT = parseInt(process.env.LIMIT || '2000', 10);
 const RAW_DIR = process.env.RAW_DIR ||
   '/private/tmp/claude-501/-Users-brettlim-Documents-GitHub-Summit-Concepts/938fb7b0-70e3-4bf5-9e83-154f8173d16f/scratchpad/raw_hi';
 
-/* platform display — teal family + tonal neutrals only (design-system: flat
-   colour, only teal/deep/volt identify the brand; volt is never a category). */
-// five distinguishable steps within the teal family (no external brand colour,
-// none equal to the de-emphasis mist #8FA8A3 which would misread as a platform).
+/* platform display — flat MessyNet tones, separable at booth distance.
+   No external brand colours. Never mist #8FA8A3 (de-emphasis) or volt (loud node).
+   display.js may further remap for kiosk; keep bake + runtime in sync. */
 const PLATFORMS = {
   facebook:  { label: 'Facebook',  short: 'FB', color: '#00C4B0' }, // saturated teal
-  tiktok:    { label: 'TikTok',    short: 'TT', color: '#7FE3D6' }, // light aqua
-  instagram: { label: 'Instagram', short: 'IG', color: '#4FBEAF' }, // mid teal
-  linkedin:  { label: 'LinkedIn',  short: 'LI', color: '#2E7D74' }, // dark teal
-  youtube:   { label: 'YouTube',   short: 'YT', color: '#C3D4D1' }, // pale teal
-  reddit:    { label: 'Reddit',    short: 'RD', color: '#8FA8A3' }, // mist (rarely present)
+  tiktok:    { label: 'TikTok',    short: 'TT', color: '#F3F7F6' }, // heading / near-white
+  instagram: { label: 'Instagram', short: 'IG', color: '#4A9B90' }, // mid desaturated teal
+  linkedin:  { label: 'LinkedIn',  short: 'LI', color: '#145A52' }, // deep
+  youtube:   { label: 'YouTube',   short: 'YT', color: '#A8E0D8' }, // light aqua
+  reddit:    { label: 'Reddit',    short: 'RD', color: '#2E7D74' }, // dark teal
 };
 
 /* roster — display metadata. Data comes from the real analysis; this is only the

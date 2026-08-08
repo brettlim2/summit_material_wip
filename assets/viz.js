@@ -388,7 +388,9 @@
         const i = order[oi], p = pts[i], q = P2[i];
         const near = clamp01(1 - (q.depth + 1) / 2), onF = p._on;
         const rBase = Math.min(26, Math.max(1.4, (2.6 + 6.4 * (p.e || 0)) * q.sc * rScale));
-        const rad = i === loud ? rBase * 2.2 : rBase * (0.7 + 0.3 * onF);   // one volt: a larger, solid, flat disc — no ring/glow (design-system)
+        // kiosk: subtle size pulse on the volt node (flat scale, no glow) so touch is obvious at distance
+        const pulse = (kiosk && i === loud && !dragging) ? (1 + 0.07 * Math.sin(performance.now() * 0.0035)) : 1;
+        const rad = (i === loud ? rBase * 2.2 : rBase * (0.7 + 0.3 * onF)) * pulse;   // one volt: larger solid disc — no ring/glow
         ctx.globalAlpha = i === loud ? 1 : clamp01(0.1 + (0.4 + 0.6 * near - 0.1) * onF);
         ctx.beginPath(); ctx.arc(q.sx, q.sy, rad, 0, 7);
         ctx.fillStyle = i === loud ? COL.volt : baseCol(p);   // de-emphasis is alpha-only — keep platform colour (so 'mist' can't be mistaken for a platform)

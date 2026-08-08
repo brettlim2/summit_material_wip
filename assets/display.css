@@ -20,19 +20,21 @@
 /* ---- ribbon ---- */
 .kiosk__ribbon {
   flex: 0 0 auto;
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: baseline; gap: 10px;
   padding: clamp(10px, 2.4vh, 20px) clamp(16px, 4vw, 34px);
   border-bottom: 1px solid var(--mn-border, #2B453F);
 }
 .kiosk__mark {
   font-family: var(--mn-font-display, 'Space Grotesk', sans-serif);
-  font-weight: 700; font-size: clamp(18px, 2.4vh, 24px);
-  color: var(--mn-teal, #00C4B0); line-height: 1;
+  font-weight: 700; font-size: clamp(20px, 2.8vh, 28px);
+  color: var(--mn-teal, #00C4B0); line-height: 1; letter-spacing: -.01em;
+  flex: 0 0 auto;
 }
 .kiosk__brand {
   font-family: var(--mn-font-display, 'Space Grotesk', sans-serif);
-  font-weight: 600; font-size: clamp(18px, 2.6vh, 26px);
+  font-weight: 600; font-size: clamp(15px, 2.1vh, 20px);
   letter-spacing: -.01em; color: var(--mn-heading, #F3F7F6);
+  opacity: .9;
 }
 .kiosk__meta {
   font-family: var(--mn-font-mono, 'JetBrains Mono', monospace);
@@ -60,12 +62,11 @@
   opacity: 0; transition: opacity .25s ease; pointer-events: none;
 }
 .kiosk.is-paused .kiosk__paused { opacity: 1; }
-/* kiosk: neutralise the story tooltip's shadow/blur — flat + legible at distance */
 .kiosk .viz-node-tip { box-shadow: none; font-size: 14px; }
 
 #kiosk-graph { z-index: 1; }
 
-/* ---- platform legend (teach colour → platform) ---- */
+/* ---- platform legend ---- */
 .kiosk__legend {
   position: absolute; top: 0; left: 0; right: 0; z-index: 4;
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
@@ -96,6 +97,16 @@
 .slot-left { left: clamp(12px, 3.5vw, 26px); }
 .slot-hero { left: 50%; transform: translate(-50%, -6px); width: min(84vw, 380px); top: clamp(56px, 11vh, 110px); }
 .kiosk__cards.in .slot-hero { transform: translate(-50%, 0); }
+/* Attract proof: edge callout — leaves the constellation readable */
+.slot-edge {
+  left: clamp(12px, 3.5vw, 26px);
+  right: auto;
+  top: auto;
+  bottom: clamp(10px, 2.4vh, 22px);
+  width: min(72vw, 320px);
+  transform: translateY(6px);
+}
+.kiosk__cards.in .slot-edge { transform: none; }
 
 .post-card { background: var(--mn-card, #152420); border: 1px solid var(--mn-border, #2B453F); border-radius: 8px; padding: 11px 13px; }
 .post-card__head { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
@@ -109,9 +120,8 @@
 .post-card__text { font-family: var(--mn-font-body, sans-serif); font-size: 13.5px; line-height: 1.34; color: var(--mn-body, #C3D4D1); margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .post-card__meta { font-family: var(--mn-font-mono, monospace); font-size: 11px; letter-spacing: .03em; color: var(--mn-mist, #8FA8A3); }
 
-/* ---- hero card (intro/turn/closer — the one loudest real post, no photo needed) ---- */
 .post-card--hero {
-  padding: clamp(16px, 2.6vh, 24px) clamp(18px, 3.4vw, 26px);
+  padding: clamp(14px, 2.2vh, 20px) clamp(16px, 3vw, 22px);
   border-color: var(--mn-teal, #00C4B0);
 }
 .post-card--hero .post-card__glyph { width: 22px; height: 22px; }
@@ -119,7 +129,7 @@
 .post-card--hero .post-card__sent { width: 10px; height: 10px; }
 .post-card__quote {
   font-family: var(--mn-font-display, 'Space Grotesk', sans-serif);
-  font-weight: 600; font-size: clamp(19px, 3.2vw, 26px); line-height: 1.22; letter-spacing: -.005em;
+  font-weight: 600; font-size: clamp(17px, 2.8vw, 22px); line-height: 1.22; letter-spacing: -.005em;
   color: var(--mn-heading, #F3F7F6);
   margin: 2px 0 10px;
   display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
@@ -140,11 +150,16 @@
 /* ---- narration ---- */
 .kiosk__narr {
   flex: 0 0 auto;
-  padding: clamp(16px, 3.2vh, 34px) clamp(18px, 4.4vw, 44px) clamp(10px, 2vh, 20px);
+  padding: clamp(14px, 2.6vh, 28px) clamp(18px, 4.4vw, 44px) clamp(10px, 2vh, 18px);
   border-top: 1px solid var(--mn-border, #2B453F);
   background: var(--mn-card, #152420);
-  opacity: 0; transition: opacity .25s ease, transform .6s ease;
-  height: clamp(200px, 29vh, 300px); overflow: hidden;   /* fixed height → the graph stage never resizes mid-brand */
+  opacity: 0; transition: opacity .25s ease, height .35s ease;
+  height: clamp(180px, 26vh, 260px); overflow: hidden;
+}
+/* Hook / closer: tighter panel so the graph keeps the first viewport */
+.kiosk.is-hook .kiosk__narr,
+.kiosk.is-closer .kiosk__narr {
+  height: clamp(150px, 22vh, 210px);
 }
 .kiosk__narr.in { opacity: 1; }
 .kiosk__kicker {
@@ -152,20 +167,20 @@
   font-size: clamp(12px, 1.7vh, 16px); font-weight: 600;
   letter-spacing: .16em; text-transform: uppercase;
   color: var(--mn-teal, #00C4B0);
-  margin-bottom: clamp(8px, 1.4vh, 14px); min-height: 1.2em;
+  margin-bottom: clamp(6px, 1.2vh, 12px); min-height: 1.2em;
 }
 .kiosk__head {
   font-family: var(--mn-font-display, 'Space Grotesk', sans-serif);
-  font-weight: 600;                          /* design-system: never above 700 */
-  font-size: clamp(30px, 6.4vw, 60px); line-height: 1.02; letter-spacing: -.015em;
+  font-weight: 600;
+  font-size: clamp(28px, 5.8vw, 52px); line-height: 1.04; letter-spacing: -.015em;
   color: var(--mn-heading, #F3F7F6);
-  margin: 0 0 clamp(8px, 1.6vh, 16px);
+  margin: 0 0 clamp(6px, 1.2vh, 12px);
 }
-.kiosk__head .volt-stop { color: var(--mn-teal, #00C4B0); }   /* teal, not volt — never spend the volt here */
+.kiosk__head .volt-stop { color: var(--mn-teal, #00C4B0); }
 .kiosk__body {
   font-family: var(--mn-font-body, 'DM Sans', sans-serif);
-  font-size: clamp(16px, 2.9vw, 26px); line-height: 1.34;
-  color: var(--mn-body, #C3D4D1); max-width: 34ch; margin: 0 0 clamp(10px, 1.8vh, 18px);
+  font-size: clamp(15px, 2.6vw, 22px); line-height: 1.34;
+  color: var(--mn-body, #C3D4D1); max-width: 38ch; margin: 0 0 clamp(8px, 1.4vh, 14px);
 }
 .kiosk__chip {
   display: inline-block;
@@ -174,6 +189,16 @@
   color: var(--mn-ice, #DEE9E7);
   border: 1px solid var(--mn-border, #2B453F); border-radius: 6px;
   padding: 6px 12px; background: transparent;
+}
+.kiosk__chip[hidden] { display: none; }
+.kiosk__chip--cta {
+  border-color: var(--mn-teal, #00C4B0);
+  color: var(--mn-teal, #00C4B0);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-size: clamp(13px, 2vh, 16px);
+  padding: 8px 14px;
 }
 
 /* ---- foot: dots · hint · progress ---- */
@@ -187,17 +212,20 @@
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--mn-wire, #1C3833); transition: background .3s ease, transform .3s ease;
 }
-.kiosk__dots i.on { background: var(--mn-teal, #00C4B0); transform: scale(1.25); }  /* teal, not volt */
+.kiosk__dots i.on { background: var(--mn-teal, #00C4B0); transform: scale(1.25); }
 .kiosk__hint {
   font-family: var(--mn-font-mono, 'JetBrains Mono', monospace);
-  font-size: clamp(10px, 1.4vh, 12px); letter-spacing: .1em; text-transform: uppercase;
-  color: var(--mn-mist, #8FA8A3); opacity: .7;
+  font-size: clamp(12px, 1.8vh, 15px); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--mn-ice, #DEE9E7); opacity: .85;
+}
+.kiosk.is-invite .kiosk__hint {
+  color: var(--mn-teal, #00C4B0); opacity: 1;
 }
 .kiosk__progress {
   grid-column: 1 / -1; height: 3px; margin-top: clamp(8px, 1.6vh, 16px);
   background: var(--mn-wire, #1C3833);
 }
-.kiosk__bar { display: block; height: 100%; width: 0; background: var(--mn-teal, #00C4B0); }  /* teal — never the volt rail */
+.kiosk__bar { display: block; height: 100%; width: 0; background: var(--mn-teal, #00C4B0); }
 
 .kiosk-empty {
   position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -206,8 +234,9 @@
 }
 .kiosk-empty code { color: var(--mn-teal, #00C4B0); }
 
-/* landscape: give the graph more room, narration a touch tighter */
 @media (orientation: landscape) {
-  .kiosk__narr { height: clamp(150px, 34vh, 240px); }
+  .kiosk__narr { height: clamp(140px, 30vh, 220px); }
+  .kiosk.is-hook .kiosk__narr,
+  .kiosk.is-closer .kiosk__narr { height: clamp(120px, 26vh, 180px); }
   .kiosk__body { max-width: 52ch; }
 }
